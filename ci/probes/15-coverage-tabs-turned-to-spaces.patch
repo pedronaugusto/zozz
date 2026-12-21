@@ -2,12 +2,12 @@
 # run: zig build check-coverage
 --- a/ci/coverage/unbound_animation_offline.txt
 +++ b/ci/coverage/unbound_animation_offline.txt
-@@ -25,7 +25,7 @@
+@@ -25,7 +25,7 @@ animation/offline	IterateJointsDF	BOUND	zozzSkeletonIterateJointsDepthFirst Zozz
  animation/offline	LerpRotation	ZIG	src/math.zig:lerpRotation
  animation/offline	LerpScale	ZIG	src/math.zig:lerpScale
  animation/offline	LerpTranslation	ZIG	src/math.zig:lerpTranslation
 -animation/offline	SampleAnimation	BOUND	zozzRawAnimationSample
 +animation/offline  SampleAnimation  BOUND  zozzRawAnimationSample
- animation/offline	converter	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
- animation/offline	scene	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
- animation/offline	tolerance	BOUND	ZozzOptimizerSetting
+ animation/offline	any	BOUND	ZozzImportNodeType, the importer's node filter
+ animation/offline	bake	BOUND	ZozzMotionSettings zozzMotionExtractorSetPositionSettings zozzMotionExtractorSetRotationSettings
+ animation/offline	camera	BOUND	ZozzImportNodeType, the importer's node filter
