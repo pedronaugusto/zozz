@@ -143,20 +143,10 @@ const zozz_ffi_sources = [_][]const u8{
     "ffi/zozz_archive.cpp",
     "ffi/zozz_encode.cpp",
     "ffi/zozz_options.cpp",
-    "ffi/zozz_gltf.cpp",
+    "ffi/zozz_importer.cpp",
 };
 
-/// The -Dgltf half of the importer: wraps ozz's vendored GltfImporter
-/// (gltf2ozz.cc, which #include's tinygltf) as a ZozzImporter. Kept out of
-/// zozz_ffi_sources above because it pulls in tinygltf's whole
-/// TINYGLTF_IMPLEMENTATION, weight a runtime-only consumer should not pay
-/// for; see ffi/zozz_gltf_backend.cpp for why it is one file rather than
-/// gltf2ozz.cc compiled directly.
-const zozz_gltf_backend_sources = [_][]const u8{
-    "ffi/zozz_gltf_backend.cpp",
-};
-
-// Refuses a source listed twice, across all five lists at once.
+// Refuses a source listed twice, across all four lists at once.
 //
 // A duplicate is invisible in a static archive — the linker takes one member
 // and never looks at the other — so it survives every default build and every
@@ -167,8 +157,7 @@ const zozz_gltf_backend_sources = [_][]const u8{
 comptime {
     @setEvalBranchQuota(100_000);
     const lists = .{
-        ozz_runtime_sources, ozz_offline_sources,       ozz_options_sources,
-        zozz_ffi_sources,    zozz_gltf_backend_sources,
+        ozz_runtime_sources, ozz_offline_sources, ozz_options_sources, zozz_ffi_sources,
     };
     var all: []const []const u8 = &.{};
     for (lists) |list| all = all ++ @as([]const []const u8, &list);
@@ -191,7 +180,6 @@ const Options = struct {
     enable_asserts: bool,
     sanitize_c: bool,
     options: bool,
-    gltf: bool,
     simd_ref: bool,
 };
 
@@ -213,9 +201,7 @@ pub fn build(b: *std.Build) void {
         // Off by default: options.cc writes to <iostream> in about twenty
         // places, and zozz otherwise never pulls that header in.
         .options = b.option(bool, "options", "Build ozz's command-line option parser and the OzzImporter " ++
-            "host-implementable interface / CLI driver (zozz_options.h, zozz_gltf.h)") orelse false,
-        // Off by default: pulls in tinygltf's whole TINYGLTF_IMPLEMENTATION.
-        .gltf = b.option(bool, "gltf", "Build the concrete glTF importer backend (zozz_gltf.h)") orelse false,
+            "host-implementable interface (zozz_options.h, zozz_importer.h)") orelse false,
         // ozz ships two SIMD backends and no NEON one, so an x86-64 host
         // compiles the SSE kernels and never the scalar reference ones a
         // non-x86 build runs. This forces the reference backend on any host,
@@ -248,6 +234,19 @@ pub fn build(b: *std.Build) void {
         },
     });
     module.linkLibrary(lib);
+
+    // The glTF import, a module of its own: a consumer that imports no glTF
+    // compiles no parser.
+    _ = b.addModule("zozz_gltf", .{
+        .root_source_file = b.path("src/gltf.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "zozz", .module = module },
+            .{ .name = "zcgltf", .module = b.dependency("zcgltf", .{ .target = target, .optimize = optimize }).module("zcgltf") },
+            .{ .name = "aegis", .module = b.dependency("aegis", .{ .target = target, .optimize = optimize }).module("aegis") },
+        },
+    });
 }
 
 /// ozz's headers and sources at the pinned commit with patches/ozz applied.
@@ -285,17 +284,13 @@ fn library(b: *std.Build, ozz: std.Build.LazyPath, target: std.Build.ResolvedTar
     lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_offline_sources, .flags = ozz_flags });
     lib.root_module.addCSourceFiles(.{ .files = &zozz_ffi_sources, .flags = own_flags });
 
-    // -Doptions / -Dgltf: see ozz_options_sources / zozz_gltf_backend_sources
-    // for why each is kept out of the unconditional lists. The macros switch
-    // zozz_options.cpp's and zozz_gltf.cpp's own implementations (always
-    // compiled) between the real thing and a ZOZZ_RESULT_UNSUPPORTED stub.
+    // -Doptions: see ozz_options_sources for why it is kept out of the
+    // unconditional lists. The macro switches zozz_options.cpp's and
+    // zozz_importer.cpp's own implementations (always compiled) between the
+    // real thing and a ZOZZ_RESULT_UNSUPPORTED stub.
     if (options.options) {
         lib.root_module.addCMacro("ZOZZ_WITH_OPTIONS", "");
         lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_options_sources, .flags = ozz_flags });
-    }
-    if (options.gltf) {
-        lib.root_module.addCMacro("ZOZZ_WITH_GLTF", "");
-        lib.root_module.addCSourceFiles(.{ .files = &zozz_gltf_backend_sources, .flags = ozz_flags });
     }
     lib.root_module.sanitize_c = if (options.sanitize_c) .full else .off;
 
@@ -396,21 +391,19 @@ pub fn dev(b: *std.Build, tools: type) void {
     //=====================================================================
     // Tests: against the C++ under Zig's undefined-behaviour sanitizer, as a
     // consumer builds it by default, with the asserts flipped from the mode's
-    // default so both sides of every NDEBUG seam run, with each optional
-    // half and both, and on ozz's scalar reference SIMD backend, which an
+    // default so both sides of every NDEBUG seam run, with the optional half,
+    // and on ozz's scalar reference SIMD backend, which an
     // x86-64 host otherwise never compiles. The suite's C++ is the
     // dependency's artifact, so the C++ a consumer links is the C++ tested.
     //=====================================================================
 
     const asserts_default = optimize == .debug;
-    const plain: Options = .{ .shared = false, .enable_asserts = asserts_default, .sanitize_c = false, .options = false, .gltf = false, .simd_ref = false };
+    const plain: Options = .{ .shared = false, .enable_asserts = asserts_default, .sanitize_c = false, .options = false, .simd_ref = false };
     const arms = [_]struct { name: []const u8, options: Options }{
         .{ .name = "zozz-tests-ubsan", .options = with(plain, .{ .sanitize_c = true }) },
         .{ .name = "zozz-tests", .options = plain },
         .{ .name = "zozz-tests-asserts-flipped", .options = with(plain, .{ .enable_asserts = !asserts_default }) },
         .{ .name = "zozz-tests-options", .options = with(plain, .{ .options = true }) },
-        .{ .name = "zozz-tests-gltf", .options = with(plain, .{ .gltf = true }) },
-        .{ .name = "zozz-tests-options-gltf", .options = with(plain, .{ .options = true, .gltf = true }) },
         .{ .name = "zozz-tests-simd-ref-ubsan", .options = with(plain, .{ .simd_ref = true, .sanitize_c = true }) },
     };
     for (arms) |arm| {
@@ -418,6 +411,26 @@ pub fn dev(b: *std.Build, tools: type) void {
         test_step.dependOn(&b.addRunArtifact(tests).step);
         check_step.dependOn(&tests.step);
     }
+
+    // The glTF import, on the modules a consumer gets.
+    const gltf = package.module("zozz_gltf");
+    const gltf_tests = b.addTest(.{
+        .name = "zozz-gltf-tests",
+        .filters = filters,
+        .root_module = b.createModule(.{
+            .root_source_file = p.path("src/gltf.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zozz", .module = gltf.import_table.get("zozz").? },
+                .{ .name = "zcgltf", .module = gltf.import_table.get("zcgltf").? },
+                .{ .name = "aegis", .module = gltf.import_table.get("aegis").? },
+                .{ .name = "shakedown", .module = b.dependency("shakedown", .{ .target = target, .optimize = optimize }).module("shakedown") },
+            },
+        }),
+    });
+    test_step.dependOn(&b.addRunArtifact(gltf_tests).step);
+    check_step.dependOn(&gltf_tests.step);
 
     // The C boundary on its own, with no Zig in the picture: plain C11 that
     // includes "zozz.h" through the artifact's installed headers, with a host
@@ -540,7 +553,7 @@ pub fn dev(b: *std.Build, tools: type) void {
 fn benchImports(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize) []const std.Build.Module.Import {
     const package = b.dependency("zozz", .{ .target = target, .optimize = optimize });
     const p = package.builder;
-    const defaults: Options = .{ .shared = false, .enable_asserts = optimize == .debug, .sanitize_c = false, .options = false, .gltf = false, .simd_ref = false };
+    const defaults: Options = .{ .shared = false, .enable_asserts = optimize == .debug, .sanitize_c = false, .options = false, .simd_ref = false };
     const baseline = b.createModule(.{
         .root_source_file = p.path("bench/baseline.zig"),
         .target = target,
@@ -579,7 +592,6 @@ fn libraryOf(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang
         .enable_asserts = options.enable_asserts,
         .sanitize_c = options.sanitize_c,
         .options = options.options,
-        .gltf = options.gltf,
         .simd_ref = options.simd_ref,
     }).artifact("zozz");
 }
@@ -685,7 +697,7 @@ const public_headers = [_][]const u8{
     "zozz_pose.h",     "zozz_sampling.h", "zozz_ik.h",       "zozz_skinning.h",
     "zozz_utils.h",    "zozz_motion.h",   "zozz_offline.h",  "zozz_optimizer.h",
     "zozz_rawtrack.h", "zozz_track.h",    "zozz_blending.h", "zozz_archive.h",
-    "zozz_encode.h",   "zozz_options.h",  "zozz_gltf.h",
+    "zozz_encode.h",   "zozz_options.h",  "zozz_importer.h",
 };
 
 /// Every example, listed rather than globbed: a build graph that scans a

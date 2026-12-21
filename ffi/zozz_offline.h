@@ -57,7 +57,7 @@ ZOZZ_API int zozzRawSkeletonNumJoints(const ZozzRawSkeleton* raw);
 /// rotation is one the builder can normalize. False for a NULL handle.
 /// zozzRawSkeletonAddJoint refuses the joint past the limit and a transform
 /// that is not finite, not a rotation too long to square; a skeleton filled
-/// by an importer (zozz_gltf.h) or read back from an archive passed neither
+/// by an importer (zozz_importer.h) or read back from an archive passed neither
 /// check. zozzSkeletonBuild turns the same answer into
 /// ZOZZ_RESULT_INVALID_DATA.
 ZOZZ_API bool zozzRawSkeletonValidate(const ZozzRawSkeleton* raw);

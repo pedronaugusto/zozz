@@ -1,17 +1,11 @@
-//! ozz::animation::offline::OzzImporter, ozz's converter interface, in both
-//! directions: a concrete glTF-backed importer (`Importer.initFromGltf`,
-//! `-Dgltf`), and a host-implementable `ImporterInterface` so a Zig host with
-//! its own source format can plug into the same pipeline (`-Doptions`, ozz's
-//! `ozz_animation_tools`).
+//! ozz::animation::offline::OzzImporter, ozz's converter interface: a host
+//! with its own source format implements `ImporterInterface` and plugs into
+//! the same pipeline (`-Doptions`, ozz's `ozz_animation_tools`).
 //!
-//! Every method returns `error.Unsupported` when the option its implementation
-//! needs is off. `run` (`OzzImporter::operator()`, the CLI driver) always
-//! returns it: its dependency chain needs jsoncpp, deliberately excluded per
-//! docs/design.md; kept only so the interface stays complete.
-//!
-//! An `Importer` is opaque regardless of which side created it: every method
-//! drives it through `OzzImporter`'s own virtual interface, so a
-//! host-implemented importer gets the same accessors a glTF import does.
+//! `Importer.init` returns `error.Unsupported` when `-Doptions` is off. `run`
+//! (`OzzImporter::operator()`, the CLI driver) always returns it: its
+//! dependency chain needs jsoncpp, deliberately excluded per docs/design.md;
+//! kept only so the interface stays complete.
 
 const std = @import("std");
 const c = @import("c.zig");
@@ -35,11 +29,11 @@ pub const NodeProperty = c.NodeProperty;
 /// same shape `archive.zig`'s `Stream` takes from `ZozzStream`. `load`,
 /// `import_skeleton` and `import_animation` are required: `Importer.init`
 /// rejects a NULL one with `error.InvalidArgument` at the call, not on first
-/// use. The rest are optional; leave `null` to report "nothing here", as
-/// `GltfImporter` itself does for tracks and properties.
+/// use. The rest are optional; leave `null` to report "nothing here".
 pub const ImporterInterface = c.ImporterInterface;
 
-/// A skeleton or animation import, glTF-backed or host-backed.
+/// A skeleton or animation import, driven through ozz's own virtual
+/// interface.
 pub const Importer = struct {
     handle: ?*c.Importer,
 
@@ -50,21 +44,12 @@ pub const Importer = struct {
         return .{ .handle = handle };
     }
 
-    /// Constructs a glTF importer and loads `path` (.gltf or .glb, guessed
-    /// from the extension) in one call. Behind `-Dgltf`.
-    pub fn initFromGltf(path: [*:0]const u8, failure: *err.Failure) err.Error!Importer {
-        var handle: *c.Importer = undefined;
-        try err.check(failure, .gltf_importer_create, c.zozzGltfImporterCreate(path, &handle));
-        return .{ .handle = handle };
-    }
-
     pub fn deinit(self: *Importer) void {
         if (self.handle) |handle| c.zozzImporterDestroy(handle);
         self.handle = null;
     }
 
-    /// Loads (or reloads) source data. Most callers only need this to point
-    /// a host-backed importer at its source; `initFromGltf` already loaded.
+    /// Loads (or reloads) source data.
     pub fn load(self: Importer, filename: [*:0]const u8, failure: *err.Failure) err.Error!void {
         try err.check(failure, .importer_load, c.zozzImporterLoad(err.live(self.handle), filename));
     }

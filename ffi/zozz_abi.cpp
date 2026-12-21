@@ -206,7 +206,7 @@ static_assert(static_cast<int>(ZOZZ_ENDIANNESS_LITTLE) ==
 //===----------------------------------------------------------------------===//
 // Node property types
 //
-// zozz_gltf.cpp casts a ZozzNodePropertyType straight to
+// zozz_importer.cpp casts a ZozzNodePropertyType straight to
 // ozz::animation::offline::OzzImporter::NodeProperty::Type, and back the
 // other way when reporting a property GetNodeProperties returned. These are
 // what keep that cast valid across a new ozz.
@@ -318,11 +318,6 @@ void zozzBuildFeatures(ZozzBuildFeatures* out) {
   out->options = true;
 #else
   out->options = false;
-#endif
-#ifdef ZOZZ_WITH_GLTF
-  out->gltf = true;
-#else
-  out->gltf = false;
 #endif
 #ifdef NDEBUG
   out->asserts = false;

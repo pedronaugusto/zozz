@@ -334,11 +334,10 @@ validate that first.
 Every prefix of a valid archive, across both fixtures, is tested to be
 refused, and the whole archives still load.
 
-The glTF backend (`-Dgltf`, `Importer.initFromGltf`) is outside all of this.
-It is ozz's `gltf2ozz` over tinygltf, a second glTF parser that no property
-here fuzzes, and it opens its file with C stdio. It is off by default and
-not hardened against hostile input; import only glTF you trust. It sits in
-`fuzz.parsers` with no target, so every gate run reports it unfuzzed.
+A glTF document is parsed by zcgltf, whose parser its own suite fuzzes.
+`src/gltf.zig` runs zcgltf's validation before it reads anything, bounds every
+read by the bytes of a loaded buffer, and caps the keys a clip may hold
+(`AnimationOptions.max_keys`), since a few bytes can state a spline hours long.
 
 ## The ABI guard
 
@@ -463,19 +462,28 @@ and failure paths, and is written to be offered upstream as it stands.
 | `src/animation/offline/fbx` | Needs the proprietary Autodesk FBX SDK. |
 | `CMakeLists.txt` (all) | Superseded by `build.zig`. |
 
-`src/animation/offline/gltf` is. `gltf2ozz.cc` reads glTF through
-`tiny_gltf.h` and `json.hpp`, both header-only and inside ozz, but it
-is a subclass of `OzzImporter` (`include/ozz/animation/offline/tools/import2ozz.h`),
-and that framework is configured through jsoncpp
-(`src/animation/offline/tools/import2ozz_skel.cc` includes `<json/json.h>`),
-which is in `extern/`. So `gltf2ozz.cc`'s `main` and the command
-line driver behind it do not build here, and `Importer.run` reports
-`error.Unsupported`. The importer underneath does build: `GltfImporter` needs
-no jsoncpp, so `-Dgltf` compiles it as a `ZozzImporter`
-(`ffi/zozz_gltf_backend.cpp`) and `Importer.initFromGltf` imports skeletons,
-animations and tracks. It is off by default because tinygltf's
-implementation is a large translation unit no consumer should pay for
-unimported.
+`src/animation/offline/tools` and `src/animation/offline/gltf`, `gltf2ozz` and
+the framework under it, are not built either: the framework is configured
+through jsoncpp, which is in `extern/`, so `Importer.run` reports
+`error.Unsupported`, and `gltf2ozz.cc` reads glTF through tinygltf, a second
+parser with C stdio under it. The next section is what replaces it.
+
+### The glTF import
+
+The `zozz_gltf` module (`src/gltf.zig`) reads a `zcgltf.Data` the caller
+parsed, so one parse serves its meshes and its animation, and the zozz module
+links no glTF parser. What a joint and a clip are is `gltf2ozz`'s, read from
+`src/animation/offline/gltf/gltf2ozz.cc`, except:
+
+| gltf2ozz | Here |
+|---|---|
+| A skin whose `skeleton` node is below another skin's root is a root too, so its joints are in the skeleton twice. | A root below another is in that one's tree, once. |
+| The clip's duration is its times accessors' largest `max`, whatever the times are. | It is the last key's time. |
+| Values are read as packed floats: a view's stride and an accessor's sparse part are ignored, and normalized integers are refused. | zcgltf reads each as glTF defines it. |
+| A times accessor that is not one float a key, or states no `max`, is an assert. | The first is refused, naming the channel; the second is not needed. |
+| A second channel on one property of one node is sampled over the first. | It is refused; glTF does not allow it. |
+| A node's rotation is taken as the file has it. | It is normalized, and one of no length is refused. |
+| Any number of keys. | At most `max_keys`. |
 
 ### Archive versions
 
@@ -523,10 +531,11 @@ each check here is not mistaken for arbitrary defensiveness.
 ## Testing
 
 `bay test` runs the gate: formatting, structure, lint and documentation, the
-checks in `ci/`, a consumer build, and the suite in seven arms: against the
+checks in `ci/`, a consumer build, and the suite in five arms: against the
 C++ under Zig's undefined-behaviour sanitizer, as a consumer builds it, with
-the asserts flipped from the mode's default, with `-Doptions`, `-Dgltf` and
-both, and on ozz's scalar SIMD backend under the sanitizer. The C smoke test
+the asserts flipped from the mode's default, with `-Doptions`, and on ozz's
+scalar SIMD backend under the sanitizer. The glTF import has a suite of its
+own, over a zozz built by default. The C smoke test
 (`tests/c_smoke.c`) runs plain and sanitized against the installed headers,
 with a host allocator that knows nothing about Zig, and the shared library and
 the asserts-flipped sanitized library are built.

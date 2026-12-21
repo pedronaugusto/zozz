@@ -1,15 +1,14 @@
 //===----------------------------------------------------------------------===//
-// zozz — OzzImporter: the generic accessors (always available), the
+// zozz — OzzImporter: the accessors (always available), the
 // host-implementable interface (-Doptions), and the CLI driver stub. See
-// zozz_gltf.h's module comment for the shape and the build-option split.
-// zozz_gltf_backend.cpp is the -Dgltf half: the concrete GltfImporter.
+// zozz_importer.h's module comment.
 //===----------------------------------------------------------------------===//
 
 #include <cmath>
 #include <utility>
 
 #include "zozz_internal.h"
-#include "zozz_gltf.h"
+#include "zozz_importer.h"
 
 namespace {
 
@@ -235,32 +234,14 @@ ZozzResult zozzImporterCreate(const ZozzImporterInterface*, ZozzImporter** out) 
 #endif  // ZOZZ_WITH_OPTIONS
 
 //===----------------------------------------------------------------------===//
-// The concrete glTF backend's stub — real zozzGltfImporterCreate lives in
-// zozz_gltf_backend.cpp, compiled only when -Dgltf is on.
-//===----------------------------------------------------------------------===//
-
-#ifndef ZOZZ_WITH_GLTF
-
-extern "C" {
-
-ZozzResult zozzGltfImporterCreate(const char*, ZozzImporter** out) {
-  if (out != nullptr) *out = nullptr;
-  return ZOZZ_RESULT_UNSUPPORTED;
-}
-
-}  // extern "C"
-
-#endif  // !ZOZZ_WITH_GLTF
-
-//===----------------------------------------------------------------------===//
-// Generic accessors — always available.
+// Accessors — always available.
 //===----------------------------------------------------------------------===//
 
 extern "C" {
 
 void zozzImporterDestroy(ZozzImporter* importer) {
   if (importer == nullptr) return;
-  zozz::Delete(importer->impl);  // Virtual dtor: GltfImporter or HostImporter.
+  zozz::Delete(importer->impl);  // Virtual dtor.
   zozz::Delete(importer);
 }
 
@@ -426,10 +407,10 @@ ZozzResult zozzImporterImportFloat4Track(ZozzImporter* importer,
 }
 
 //===----------------------------------------------------------------------===//
-// The CLI driver — always unsupported. See zozz_gltf.h's module comment:
+// The CLI driver — always unsupported. See zozz_importer.h's module comment:
 // OzzImporter::operator() needs import2ozz_config.cc's JSON handling, which
-// needs jsoncpp, which docs/design.md records as deliberately excluded from the
-// vendored tree ("What was taken, and what was left behind").
+// needs jsoncpp, which docs/design.md records as left out
+// ("What is compiled, and what is not").
 //===----------------------------------------------------------------------===//
 
 ZozzResult zozzImporterRun(ZozzImporter*, int, const char* const*) {

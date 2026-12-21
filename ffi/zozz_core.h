@@ -84,8 +84,8 @@ typedef enum ZozzResult {
   /// Authored offline data failed ozz validation (Validate() returned false):
   /// a raw skeleton over the depth limit, or raw animation keys out of order.
   ZOZZ_RESULT_INVALID_DATA = 9,
-  /// The entry point exists but its build option is off (-Doptions,
-  /// -Dgltf): the library was compiled without the code it needs.
+  /// The entry point exists but its build option is off
+  /// (-Doptions): the library was compiled without the code it needs.
   ZOZZ_RESULT_UNSUPPORTED = 10,
   /// A different allocator was offered to zozzSetAllocator while blocks the
   /// one in use — a host's, or ozz's own — are still live. Destroy what is
@@ -395,11 +395,8 @@ typedef struct ZozzBuildFeatures {
   uint32_t features_size;
 
   /// -Doptions: ozz's command-line option parser (zozz_options.h) and the
-  /// host-implementable ZozzImporterInterface half of zozz_gltf.h.
+  /// host-implementable ZozzImporterInterface in zozz_importer.h.
   bool options;
-
-  /// -Dgltf: the concrete glTF importer backend, zozzGltfImporterCreate.
-  bool gltf;
 
   /// ozz's internal asserts are live (the library was compiled without
   /// NDEBUG). Not a feature to branch on — a fact for a bug report.

@@ -17,9 +17,10 @@ pub const layers: []const gantry.rules.Layer = &.{
     .{ .name = "optimizer and importer", .patterns = &.{ "src/optimizer.zig", "src/importer.zig" } },
     .{ .name = "archive", .patterns = &.{"src/archive.zig"} },
     .{ .name = "bindings", .patterns = &.{"src/zozz.zig"} },
+    .{ .name = "glTF import", .patterns = &.{"src/gltf.zig"} },
 };
 
-pub const entries: []const []const u8 = &.{"src/zozz.zig"};
+pub const entries: []const []const u8 = &.{ "src/zozz.zig", "src/gltf.zig" };
 
 pub const modules: []const gantry.NamedModule = &.{};
 
@@ -33,6 +34,8 @@ pub const references: []const gantry.rules.ReferenceRule = &.{
         "shakedown",
         "std",
         "test_options",
+        "zcgltf",
+        "zozz",
         "zozz_h",
         "zozz_options",
     } },

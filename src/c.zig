@@ -26,8 +26,8 @@ pub const Result = enum(c_int) {
     buffer_too_small = 7,
     skeleton_mismatch = 8,
     invalid_data = 9,
-    /// The entry point exists but its build option is off (-Doptions,
-    /// -Dgltf): the library was compiled without the code it needs.
+    /// The entry point exists but its build option is off
+    /// (-Doptions): the library was compiled without the code it needs.
     unsupported = 10,
     /// A different allocator was offered while blocks the installed one
     /// produced are still live.
@@ -199,7 +199,6 @@ pub const AbiLayout = extern struct {
 pub const BuildFeatures = extern struct {
     features_size: u32,
     options: bool,
-    gltf: bool,
     asserts: bool,
 };
 
@@ -1311,9 +1310,8 @@ pub extern fn zozzOptionStatisfied(option: ?*const Option) bool;
 pub extern fn zozzOptionRestoreDefault(option: ?*Option) Result;
 
 //=============================================================================
-// OzzImporter (ffi/zozz_gltf.h): the concrete glTF backend (-Dgltf), the
-// host-implementable interface and the CLI driver (-Doptions), and the
-// generic accessors that drive either one.
+// OzzImporter (ffi/zozz_importer.h): the host-implementable interface and the
+// CLI driver (-Doptions), and the accessors that drive a host's importer.
 //=============================================================================
 
 pub const Importer = opaque {};
@@ -1403,8 +1401,6 @@ pub const ImporterInterface = extern struct {
 
 // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
 pub extern fn zozzImporterCreate(interface: ?*const ImporterInterface, out: **Importer) Result;
-// aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
-pub extern fn zozzGltfImporterCreate(path: [*:0]const u8, out: **Importer) Result;
 // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
 pub extern fn zozzImporterDestroy(importer: ?*Importer) void;
 // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time

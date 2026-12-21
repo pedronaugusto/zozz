@@ -401,7 +401,7 @@ ZozzResult ValidateAnimation(const ozz::animation::Animation& animation,
 // Flat/nested raw-skeleton conversion
 //
 // zozz_offline.cpp owns ZozzRawSkeleton's layout (a flat parent/name/rest
-// list — see that file's module comment for why); zozz_gltf.cpp needs both
+// list — see that file's module comment for why); zozz_importer.cpp needs both
 // conversion directions to sit an ozz::animation::offline::OzzImporter, which
 // only knows the nested ozz::animation::offline::RawSkeleton tree, in front
 // of the flat handle this ABI hands out everywhere else. Defined once, here,
@@ -464,11 +464,8 @@ struct ZozzRawQuaternionTrack {
   ozz::animation::offline::RawQuaternionTrack impl;
 };
 
-/// An importer handle, shared between zozz_gltf.cpp (the generic OzzImporter
-/// accessors and the host-implementable interface) and zozz_gltf_backend.cpp
-/// (the concrete glTF backend): both construct one, only the former
-/// dereferences it. `impl` is owned; deleted through this base pointer, which
-/// works because ~OzzImporter is virtual.
+/// An importer handle. `impl` is owned; deleted through this base pointer,
+/// which works because ~OzzImporter is virtual.
 struct ZozzImporter {
   ozz::animation::offline::OzzImporter* impl;
 };

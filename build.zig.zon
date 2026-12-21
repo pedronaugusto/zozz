@@ -32,6 +32,10 @@
             .url = "git+https://github.com/pedronaugusto/retrofit?ref=v0.1.1#3424583b866bddae13577437c7a5ed054b69444b",
             .hash = "retrofit-0.1.1-5ZQtkT35AADoLBeZbCoxY6Id--88yEM10tFlQEvKb-8G",
         },
+        .zcgltf = .{
+            .url = "git+https://github.com/pedronaugusto/zcgltf?ref=land/repin-2026-12#19895bfeb4699e104ce343fcccf405ad5f56d0f0",
+            .hash = "zcgltf-0.2.0-SAWrE8cXAwBJo1ymFH2C7yqeOFO5lx0zJIxbym7oOHzI",
+        },
         .ozz = .{
             .url = "git+https://github.com/guillaumeblanc/ozz-animation?ref=0.17.0#744eb9d99f606eda849acb0b1204f7a3dc20bca1",
             .hash = "N-V-__8AANxHtQesN2gRnIwiaqXbT6QakHUubU9mnk-vG-cW",

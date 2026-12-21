@@ -57,6 +57,15 @@ could not express, so a port has the reason and not only the diff.
   `ffi/zozz.h` through the build's translate-c step, since 0.17 removed
   `@cImport`, and the wrapper walks 0.17's reflection lists.
 
+- glTF is imported by a module of its own, `zozz_gltf`, over a document the
+  caller parsed with zcgltf: `Importer.init(gpa, data, &failure)`, then
+  `skeleton(&failure)` and `animation(skeleton, index, .{}, &failure)`, with
+  `nodeNames` and `animationNames`. Gone with ozz's tinygltf importer:
+  `-Dgltf`, `Importer.initFromGltf`, `zozzGltfImporterCreate`,
+  `Features.gltf` and, in C, any glTF import; a C host reads glTF itself and
+  fills raw objects. `zozz_gltf.h` is `zozz_importer.h`. docs/design.md lists
+  where a clip differs from `gltf2ozz`'s.
+
 ### Added
 
 - `bench/` times each binding beside the same ozz work written in C++
@@ -89,10 +98,6 @@ could not express, so a port has the reason and not only the diff.
 - `BINDING.md`, `UPSTREAM.md` and the four files under `docs/` are one
   `docs/design.md`. The README's archive-version table moved into its Scope
   section, and its Platforms section says what preflight's matrix runs.
-- `Importer.initFromGltf` is listed among the parsers of untrusted input
-  (`ci/preflight.json`'s `fuzz.parsers`), with no fuzz target, so every gate
-  run reports it unfuzzed. A reason in the docs said the same thing and
-  nothing checked it; the report stands until the backend is rebuilt.
 
 ### Fixed
 

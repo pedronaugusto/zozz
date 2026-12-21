@@ -142,9 +142,10 @@ by a reflective cross-check.
 - The archive: `OArchive` writes a skeleton, clip or track to a host-controlled
   stream or a file, `IArchive` reads them back, and a tag test answers "is the
   next object a T?" without consuming it
-- Importing: `OzzImporter` in both directions — the glTF backend
-  (`Importer.initFromGltf`, `-Dgltf`) and a host-implementable
-  `ImporterInterface` for a host with its own source format (`-Doptions`)
+- Importing glTF: the `zozz_gltf` module turns a document parsed with
+  [zcgltf](https://github.com/pedronaugusto/zcgltf) into a `RawSkeleton` and
+  `RawAnimation`s; and `ImporterInterface` is ozz's own converter interface,
+  for a host with its own source format (`-Doptions`)
 
 Sampling and blending allocate nothing per call; handle constructors and the
 offline builders allocate through the installed allocator. Every release so far
@@ -155,15 +156,13 @@ struct with a `run` method, mirroring ozz's own shape.
 
 | Option | Default | Effect |
 |---|---|---|
-| `-Dgltf` | off | Compile ozz's glTF importer backend. Pulls in tinygltf's whole implementation. **Not hardened against hostile input:** tinygltf is not fuzzed here and opens its file with C stdio, so import only glTF you trust. |
 | `-Doptions` | off | Compile ozz's command-line option parser and the `OzzImporter` interface. `options.cc` writes to `<iostream>`, which zozz otherwise never includes. |
 | `-Dshared` | off | Build the C library as a shared object. |
 | `-Denable_asserts` | on in Debug | Keep ozz's internal asserts. |
 | `-Dsanitize_c` | off | Compile the C and C++ with Zig's undefined-behaviour sanitizer. |
 | `-Dsimd_ref` | off | Compile ozz's scalar reference SIMD backend instead of this target's. |
 
-With `-Dgltf` or `-Doptions` off, the calls behind them return
-`error.Unsupported` rather than failing to compile. `zozz.buildFeatures()` asks
+With `-Doptions` off, the calls behind it return `error.Unsupported` rather than failing to compile. `zozz.buildFeatures()` asks
 the linked library what it was compiled with, which tells a feature absent from
 this build apart from a call that failed.
 
@@ -185,10 +184,8 @@ one that has none. Not available:
   sources are not built.
 - **`gltf2ozz`'s command line.** Its driver (`OzzImporter::operator()`,
   `Importer.run`) is configured through jsoncpp, which upstream keeps outside
-  its sources, and reports `error.Unsupported`. The importer underneath
-  builds: `Importer.initFromGltf` reads glTF and glb and hands back the
-  `RawSkeleton` and `RawAnimation` the offline builders take, so a file is
-  imported, optimised and built in process.
+  its sources, and reports `error.Unsupported`. `zozz_gltf` imports, and the
+  offline builders optimise and build, in process.
 - **Assets from another ozz version.** ozz versions its archives per type and
   refuses a version it does not know, so an `.ozz` file loads here only if the
   ozz that wrote it declared the versions below. Animation version 6 files are
@@ -252,7 +249,7 @@ work in C++.
 | | |
 |---:|---|
 | **0.5.0** | version, the same in `build.zig.zon` and `ffi/zozz_core.h` |
-| **359** | C entry points (`ZOZZ_API` in `ffi/*.h`), each with its Zig extern |
+| **358** | C entry points (`ZOZZ_API` in `ffi/*.h`), each with its Zig extern |
 | **19** | installed public headers: `zozz.h` and those it includes |
 | **414** | public ozz names no entry point spells out, each carrying a verdict in `ci/coverage/` |
 | **122** | of them reachable through the C boundary under another name (`BOUND`) |
@@ -260,9 +257,9 @@ work in C++.
 | **217** | provided in Zig without crossing the boundary (`ZIG`) |
 | **38** | provided by the Zig language (`LANGUAGE`) |
 | **32** | internal to ozz or compiled by no source here (`INTERNAL`) |
-| **207** | assertions in the standalone C smoke test |
+| **205** | assertions in the standalone C smoke test |
 | **41** | ozz translation units `build.zig` compiles |
-| **20** | zozz C++ translation units (`ffi/*.cpp`) |
+| **19** | zozz C++ translation units (`ffi/*.cpp`) |
 | **18** | invariants `bay probe` mutates, each with the test that must notice |
 <!-- END GENERATED -->
 

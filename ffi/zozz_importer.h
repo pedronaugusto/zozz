@@ -1,20 +1,16 @@
 //===----------------------------------------------------------------------===//
-// zozz — ozz::animation::offline::OzzImporter, ozz's converter interface, in
-// both directions: a concrete glTF-backed importer (-Dgltf, off by default —
-// tinygltf's JSON parser is weight a runtime-only consumer should not carry),
-// and a host-implementable ZozzImporterInterface (-Doptions) for a host with
-// its own source format. Every entry point is declared unconditionally and
-// returns ZOZZ_RESULT_UNSUPPORTED when its option is off. zozzImporterRun (the
-// CLI driver) always returns ZOZZ_RESULT_UNSUPPORTED, on every build, because
-// its jsoncpp dependency is not vendored; it stays declared so this is
-// discoverable rather than silently missing. A ZozzImporter handle is opaque
-// regardless of which side created it: every entry point drives it through
-// OzzImporter's own virtual interface, so a host-implemented importer gets the
-// same accessors a glTF import does.
+// zozz — ozz::animation::offline::OzzImporter, ozz's converter interface: a
+// host with its own source format implements ZozzImporterInterface
+// (-Doptions, off by default) and drives it through ozz's own virtual
+// interface. Every entry point is declared unconditionally and returns
+// ZOZZ_RESULT_UNSUPPORTED when the option is off. zozzImporterRun (the CLI
+// driver) always returns it, on every build, because its dependency jsoncpp
+// is not taken; it stays declared so this is discoverable rather than
+// silently missing.
 //===----------------------------------------------------------------------===//
 
-#ifndef ZOZZ_GLTF_H_
-#define ZOZZ_GLTF_H_
+#ifndef ZOZZ_IMPORTER_H_
+#define ZOZZ_IMPORTER_H_
 
 #include <stddef.h>
 #include <stdint.h>
@@ -87,8 +83,7 @@ typedef void (*ZozzNodePropertyVisitor)(const ZozzNodeProperty* property,
 // rejects a ZozzStream missing a callback its direction needs, rather than
 // crashing on the first call that would have needed it. The rest are
 // optional; leave NULL to report "nothing here" (no animations, no
-// properties, no track of that width) the way GltfImporter itself does for
-// tracks and properties, which it does not support.
+// properties, no track of that width).
 //===----------------------------------------------------------------------===//
 
 typedef struct ZozzImporterInterface {
@@ -153,28 +148,13 @@ ZOZZ_API ZozzResult zozzImporterCreate(const ZozzImporterInterface* interface,
                                        ZozzImporter** out);
 
 //===----------------------------------------------------------------------===//
-// The concrete glTF backend (-Dgltf)
-//===----------------------------------------------------------------------===//
-
-/// Constructs a GltfImporter and Loads `path` (.gltf or .glb, guessed from
-/// the extension) in one call — the shape "import a skeleton/animation from
-/// this file" wants; a host-implemented importer instead Loads explicitly
-/// via zozzImporterLoad below, since it may not load from a path at all.
-/// Behind -Dgltf; returns ZOZZ_RESULT_UNSUPPORTED when it is off.
-ZOZZ_API ZozzResult zozzGltfImporterCreate(const char* path,
-                                           ZozzImporter** out);
-
-//===----------------------------------------------------------------------===//
-// Generic accessors — drive any ZozzImporter, glTF-backed or host-backed,
-// through the OzzImporter interface it implements. Always available: neither
-// depends on tinygltf or the option parser.
+// Accessors — drive a ZozzImporter through the OzzImporter interface it
+// implements.
 //===----------------------------------------------------------------------===//
 
 ZOZZ_API void zozzImporterDestroy(ZozzImporter* importer);
 
-/// Loads (or reloads) source data. Most callers only need this when
-/// zozzGltfImporterCreate did not already Load, or to point a host-backed
-/// importer at its source.
+/// Loads (or reloads) source data.
 ZOZZ_API ZozzResult zozzImporterLoad(ZozzImporter* importer,
                                      const char* filename);
 
@@ -228,7 +208,7 @@ ZOZZ_API ZozzResult zozzImporterImportFloat4Track(
 //===----------------------------------------------------------------------===//
 // The CLI driver — OzzImporter::operator()(argc, argv). See the module
 // comment above: always ZOZZ_RESULT_UNSUPPORTED, on every build
-// configuration, because jsoncpp is not vendored.
+// configuration, because jsoncpp is not taken.
 //===----------------------------------------------------------------------===//
 
 /// Parses `argv` as ozz's own importer CLI would, reads a JSON config file
@@ -241,4 +221,4 @@ ZOZZ_API ZozzResult zozzImporterRun(ZozzImporter* importer, int argc,
 }  // extern "C"
 #endif
 
-#endif  // ZOZZ_GLTF_H_
+#endif  // ZOZZ_IMPORTER_H_

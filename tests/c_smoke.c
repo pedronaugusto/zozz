@@ -185,16 +185,6 @@ static void test_build_features(void) {
   // Each flag must agree with the entry point behind it: a feature reported
   // present whose call answers UNSUPPORTED is the exact lie this query exists
   // to make impossible.
-  ZozzImporter* importer = NULL;
-  const ZozzResult gltf_result =
-      zozzGltfImporterCreate("does-not-exist.gltf", &importer);
-  if (features.gltf) {
-    CHECK(gltf_result != ZOZZ_RESULT_UNSUPPORTED);
-  } else {
-    CHECK(gltf_result == ZOZZ_RESULT_UNSUPPORTED);
-  }
-  if (importer != NULL) zozzImporterDestroy(importer);
-
   ZozzOptionsParser* parser = NULL;
   const ZozzResult options_result = zozzOptionsParserCreate(&parser);
   if (features.options) {

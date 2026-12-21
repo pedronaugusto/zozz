@@ -119,12 +119,10 @@ typedef struct ZozzRawQuaternionTrack ZozzRawQuaternionTrack;
 
 //===----------------------------------------------------------------------===//
 // ozz's command-line option parser (-Doptions) and the OzzImporter converter
-// interface (generic accessors always available; the concrete glTF backend
-// behind -Dgltf, the host-implementable side and the CLI driver behind
-// -Doptions).
+// interface, for a host with its own source format (-Doptions).
 //===----------------------------------------------------------------------===//
 
 #include "zozz_options.h"
-#include "zozz_gltf.h"
+#include "zozz_importer.h"
 
 #endif  // ZOZZ_H_

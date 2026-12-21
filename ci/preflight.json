@@ -1,6 +1,6 @@
 {
   "sources": ["src"],
-  "test_roots": ["src/zozz.zig"],
+  "test_roots": ["src/zozz.zig", "src/gltf.zig"],
   "test_dependencies": ["zozz_h", "mathref_h", "test_options", "shakedown", "airlock.testing"],
   "fuzz": {
     "parsers": [
@@ -9,8 +9,7 @@
       "loadFloatTrack", "loadFloat2Track", "loadFloat3Track", "loadFloat4Track", "loadQuaternionTrack",
       "loadRawSkeleton", "loadRawAnimation",
       "loadRawFloatTrack", "loadRawFloat2Track", "loadRawFloat3Track", "loadRawFloat4Track", "loadRawQuaternionTrack",
-      "decodeGV4", "decodeGV4Stream",
-      "initFromGltf"
+      "decodeGV4", "decodeGV4Stream"
     ]
   },
   "shipped": {

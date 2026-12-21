@@ -175,9 +175,9 @@ pub const FloatOption = options_mod.FloatOption;
 pub const BoolOption = options_mod.BoolOption;
 pub const StringOption = options_mod.StringOption;
 
-/// OzzImporter (ffi/zozz_gltf.h): the concrete glTF backend (-Dgltf), the
-/// host-implementable interface and CLI driver (-Doptions). See importer.zig's
-/// module comment.
+/// OzzImporter (ffi/zozz_importer.h), for a host with its own source format
+/// (-Doptions). See importer.zig's module comment. glTF is imported by the
+/// `zozz_gltf` module, src/gltf.zig.
 pub const Importer = importer_mod.Importer;
 pub const ImporterInterface = importer_mod.ImporterInterface;
 pub const ImportNodeType = importer_mod.ImportNodeType;
@@ -185,7 +185,7 @@ pub const NodePropertyType = importer_mod.NodePropertyType;
 pub const NodeProperty = importer_mod.NodeProperty;
 
 /// The build options THIS build graph was configured with. Available at
-/// comptime, which is what a consumer wants for `if (zozz.options.gltf)`.
+/// comptime, which is what a consumer wants for `if (zozz.options.options)`.
 /// Only meaningful for a zozz built from source in the same graph — a
 /// prebuilt library is described by `buildFeatures()` below, and the test
 /// "the build options and the compiled library agree" holds the two together.
@@ -314,7 +314,7 @@ test {
     _ = @import("motion_test.zig");
     _ = @import("encode_test.zig");
     _ = @import("options_test.zig");
-    _ = @import("gltf_test.zig");
+    _ = @import("importer_test.zig");
     _ = @import("concurrency_test.zig");
 
     // Test-only: this one @cImport-s the C header. Reached from a test block
@@ -395,11 +395,10 @@ test "the build options and the compiled library agree" {
     // Two homes for the same fact, unavoidably: build.zig adds a C macro for
     // each option AND mirrors it into the `zozz_options` module. Nothing made
     // them agree, so defining one and forgetting the other compiled cleanly
-    // and left `zozz.options.gltf` true over a library with no glTF backend.
+    // and left `zozz.options.options` true over a library with no parser.
     const features = buildFeatures();
     try std.testing.expectEqual(@as(u32, @sizeOf(c.BuildFeatures)), features.features_size);
     try std.testing.expectEqual(options.options, features.options);
-    try std.testing.expectEqual(options.gltf, features.gltf);
     try std.testing.expectEqual(options.enable_asserts, features.asserts);
 }
 
