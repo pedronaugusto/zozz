@@ -63,7 +63,7 @@ pub fn iterateJointsDepthFirst(
 
     const Trampoline = struct {
         fn call(joint: c_int, parent: c_int, user: ?*anyopaque) callconv(.c) void {
-            const ctx: Context = @ptrCast(@alignCast(user.?)); // aegis: no-danger: user is the caller's context, which this function handed the C side and it hands back unchanged
+            const ctx: Context = @ptrCast(@alignCast(user.?)); // user is the caller's context, which this function handed the C side and it hands back unchanged
             visit(ctx, err.reported(u32, joint), parent);
         }
     };
@@ -71,7 +71,7 @@ pub fn iterateJointsDepthFirst(
         skeleton.handle,
         from,
         &Trampoline.call,
-        @ptrCast(context), // aegis: no-danger: the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        @ptrCast(context), // the caller's context as the C side's opaque user pointer, read back only by the trampoline
     ));
 }
 
@@ -91,14 +91,14 @@ pub fn iterateJointsDepthFirstReverse(
 
     const Trampoline = struct {
         fn call(joint: c_int, parent: c_int, user: ?*anyopaque) callconv(.c) void {
-            const ctx: Context = @ptrCast(@alignCast(user.?)); // aegis: no-danger: user is the caller's context, which this function handed the C side and it hands back unchanged
+            const ctx: Context = @ptrCast(@alignCast(user.?)); // user is the caller's context, which this function handed the C side and it hands back unchanged
             visit(ctx, err.reported(u32, joint), parent);
         }
     };
     try err.check(failure, .skeleton_iterate_joints_depth_first_reverse, c.zozzSkeletonIterateJointsDepthFirstReverse(
         skeleton.handle,
         &Trampoline.call,
-        @ptrCast(context), // aegis: no-danger: the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        @ptrCast(context), // the caller's context as the C side's opaque user pointer, read back only by the trampoline
     ));
 }
 

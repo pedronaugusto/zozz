@@ -489,9 +489,9 @@ const FileSink = struct {
     }
 
     fn write(user: ?*anyopaque, data: ?*const anyopaque, size: usize) callconv(.c) usize {
-        const sink: *FileSink = @ptrCast(@alignCast(user orelse return 0)); // aegis: no-danger: user is the sink this file handed the archive stream, which hands it back unchanged
+        const sink: *FileSink = @ptrCast(@alignCast(user orelse return 0)); // user is the sink this file handed the archive stream, which hands it back unchanged
         if (size == 0) return 0;
-        const bytes: [*]const u8 = @ptrCast(data orelse return 0); // aegis: no-danger: the archive writes size bytes of its own buffer, read here only up to size
+        const bytes: [*]const u8 = @ptrCast(data orelse return 0); // the archive writes size bytes of its own buffer, read here only up to size
         sink.writer.writeAll(bytes[0..size]) catch return 0;
         return size;
     }

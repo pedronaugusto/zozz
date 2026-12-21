@@ -76,11 +76,11 @@ pub const Importer = struct {
         };
         const Trampoline = struct {
             fn call(name: [*:0]const u8, user: ?*anyopaque) callconv(.c) void {
-                const ctx: Context = @ptrCast(@alignCast(user.?)); // aegis: no-danger: user is the caller's context, which this function handed the C side and it hands back unchanged
+                const ctx: Context = @ptrCast(@alignCast(user.?)); // user is the caller's context, which this function handed the C side and it hands back unchanged
                 visit(ctx, std.mem.span(name));
             }
         };
-        try err.check(failure, .importer_iterate_animation_names, c.zozzImporterIterateAnimationNames(err.live(self.handle), &Trampoline.call, @ptrCast(context))); // aegis: no-danger: the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        try err.check(failure, .importer_iterate_animation_names, c.zozzImporterIterateAnimationNames(err.live(self.handle), &Trampoline.call, @ptrCast(context))); // the caller's context as the C side's opaque user pointer, read back only by the trampoline
     }
 
     /// Imports one named animation against `skeleton`'s joints, handed back
@@ -119,11 +119,11 @@ pub const Importer = struct {
         };
         const Trampoline = struct {
             fn call(property: *const NodeProperty, user: ?*anyopaque) callconv(.c) void {
-                const ctx: Context = @ptrCast(@alignCast(user.?)); // aegis: no-danger: user is the caller's context, which this function handed the C side and it hands back unchanged
+                const ctx: Context = @ptrCast(@alignCast(user.?)); // user is the caller's context, which this function handed the C side and it hands back unchanged
                 visit(ctx, property.*);
             }
         };
-        try err.check(failure, .importer_iterate_node_properties, c.zozzImporterIterateNodeProperties(err.live(self.handle), node_name, &Trampoline.call, @ptrCast(context))); // aegis: no-danger: the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        try err.check(failure, .importer_iterate_node_properties, c.zozzImporterIterateNodeProperties(err.live(self.handle), node_name, &Trampoline.call, @ptrCast(context))); // the caller's context as the C side's opaque user pointer, read back only by the trampoline
     }
 
     /// Track imports, one per value width, mirroring `OzzImporter`'s four

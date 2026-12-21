@@ -74,9 +74,9 @@ fn allocate(user: ?*anyopaque, size: usize, alignment: usize) callconv(.c) ?*any
     const base = gpa.rawAlloc(total, backing, @returnAddress()) orelse return null;
 
     const payload = base + prefix;
-    const header: *Header = @ptrCast(@alignCast(payload - @sizeOf(Header))); // aegis: no-danger: the header slot allocate reserves in front of every payload, aligned by backingAlignment
+    const header: *Header = @ptrCast(@alignCast(payload - @sizeOf(Header))); // the header slot allocate reserves in front of every payload, aligned by backingAlignment
     header.* = .{ .total_len = total, .alignment = backing, .gpa = gpa };
-    return @ptrCast(payload); // aegis: no-danger: the payload, as the seam's untyped pointer
+    return @ptrCast(payload); // the payload, as the seam's untyped pointer
 }
 
 fn deallocate(user: ?*anyopaque, block: ?*anyopaque) callconv(.c) void {
@@ -84,9 +84,9 @@ fn deallocate(user: ?*anyopaque, block: ?*anyopaque) callconv(.c) void {
     // allocator that produced it, which is not necessarily the one installed
     // now.
     _ = user;
-    const payload: [*]u8 = @ptrCast(block orelse return); // aegis: no-danger: a block allocate issued, as its bytes
+    const payload: [*]u8 = @ptrCast(block orelse return); // a block allocate issued, as its bytes
 
-    const header: *const Header = @ptrCast(@alignCast(payload - @sizeOf(Header))); // aegis: no-danger: the header slot allocate reserves in front of every payload, aligned by backingAlignment
+    const header: *const Header = @ptrCast(@alignCast(payload - @sizeOf(Header))); // the header slot allocate reserves in front of every payload, aligned by backingAlignment
     const total_len = header.total_len;
     const backing = header.alignment;
     const gpa = header.gpa;

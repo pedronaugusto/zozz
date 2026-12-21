@@ -102,7 +102,7 @@ pub const RawSkeleton = struct {
 
         const Trampoline = struct {
             fn call(joint: c_int, parent: c_int, user: ?*anyopaque) callconv(.c) void {
-                const ctx: Context = @ptrCast(@alignCast(user.?)); // aegis: no-danger: user is the caller's context, which this function handed the C side and it hands back unchanged
+                const ctx: Context = @ptrCast(@alignCast(user.?)); // user is the caller's context, which this function handed the C side and it hands back unchanged
                 const parent_joint: ?u32 = if (parent < 0) null else err.reported(u32, parent);
                 visit(ctx, err.reported(u32, joint), parent_joint);
             }
@@ -110,7 +110,7 @@ pub const RawSkeleton = struct {
         try err.check(failure, .raw_skeleton_iterate_joints_breadth_first, c.zozzRawSkeletonIterateJointsBreadthFirst(
             err.live(self.handle),
             &Trampoline.call,
-            @ptrCast(context), // aegis: no-danger: the caller's context as the C side's opaque user pointer, read back only by the trampoline
+            @ptrCast(context), // the caller's context as the C side's opaque user pointer, read back only by the trampoline
         ));
     }
 

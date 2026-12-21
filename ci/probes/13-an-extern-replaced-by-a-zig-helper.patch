@@ -1,15 +1,15 @@
 # expect: zozz ABI drift:
 --- a/src/c.zig
 +++ b/src/c.zig
-@@ -377,7 +377,10 @@
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
+@@ -359,7 +359,10 @@ pub extern fn zozzSkeletonRestPoseSoa(skeleton: ?*const Skeleton, out: [*]SoaTra
+ pub extern fn zozzAnimationLoadFile(path: [*:0]const u8, out: **Animation, refusal: ?*Refusal) Result;
+ pub extern fn zozzAnimationLoadMemory(data: [*]const u8, size: usize, out: **Animation, refusal: ?*Refusal) Result;
  pub extern fn zozzAnimationDestroy(animation: ?*Animation) void;
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
 -pub extern fn zozzAnimationDuration(animation: ?*const Animation) f32;
 +pub fn zozzAnimationDuration(animation: ?*const Animation) f32 {
 +    _ = animation;
 +    return 0;
 +}
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
  pub extern fn zozzAnimationNumTracks(animation: ?*const Animation) c_int;
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
+ pub extern fn zozzAnimationName(animation: ?*const Animation) [*:0]const u8;
+ pub extern fn zozzAnimationNumSoaTracks(animation: ?*const Animation) c_int;

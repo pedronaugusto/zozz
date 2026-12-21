@@ -64,5 +64,5 @@ pub fn fromLocalTransforms(in: []const math.Transform, pose: []SoaTransform, fai
 /// treats a negative weight as 0, and above 1 is valid wherever
 /// normalisation allows it. Every value must be finite.
 pub fn packJointWeights(in: []const f32, out: []math.SimdFloat4, failure: *err.Failure) err.Error!void {
-    try err.check(failure, .soa_weights_pack, c.zozzSoaWeightsPack(in.ptr, in.len, @ptrCast(out.ptr), out.len)); // aegis: no-danger: math.SimdFloat4 and c.SimdFloat4 are the same 16 bytes at the same alignment, asserted at comptime above
+    try err.check(failure, .soa_weights_pack, c.zozzSoaWeightsPack(in.ptr, in.len, @ptrCast(out.ptr), out.len)); // math.SimdFloat4 and c.SimdFloat4 are the same 16 bytes at the same alignment, asserted at comptime above
 }

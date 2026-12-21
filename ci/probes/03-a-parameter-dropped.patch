@@ -1,12 +1,12 @@
 # expect: zozz ABI drift:
 --- a/src/c.zig
 +++ b/src/c.zig
-@@ -366,7 +366,7 @@
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
+@@ -353,7 +353,7 @@ pub extern fn zozzSkeletonJointParent(skeleton: ?*const Skeleton, joint: c_int)
+ pub extern fn zozzSkeletonJointParents(skeleton: ?*const Skeleton, out_count: *usize) ?[*]const i16;
+ pub extern fn zozzSkeletonJointNames(skeleton: ?*const Skeleton, out_count: *usize) ?[*]const [*:0]const u8;
  pub extern fn zozzSkeletonJointRestPoses(skeleton: ?*const Skeleton, out_count: *usize) ?[*]const SoaTransform;
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
 -pub extern fn zozzSkeletonRestPose(skeleton: ?*const Skeleton, out: [*]Transform, count: usize) Result;
 +pub extern fn zozzSkeletonRestPose(skeleton: ?*const Skeleton, out: [*]Transform) Result;
- // aegis: boundary: ffi/zozz.h's function; src/abi_test.zig holds this signature to the header at compile time
  pub extern fn zozzSkeletonRestPoseSoa(skeleton: ?*const Skeleton, out: [*]SoaTransform, blocks: usize) Result;
  
+ pub extern fn zozzAnimationLoadFile(path: [*:0]const u8, out: **Animation, refusal: ?*Refusal) Result;
