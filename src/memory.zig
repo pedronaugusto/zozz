@@ -50,17 +50,17 @@ fn backingAlignment(alignment: std.mem.Alignment) std.mem.Alignment {
     ));
 }
 
-/// The allocator `user` guards, copied out under its lock so the allocation
-/// itself runs outside it.
-fn installedAllocator(user: *anyopaque) std.mem.Allocator {
-    const owner: *aegis.Guarded(std.mem.Allocator) = @ptrCast(@alignCast(user)); // aegis: no-danger: user is &installed, which setAllocator hands the C side
-    var held = owner.acquire();
+/// The installed allocator, copied out under its lock so the allocation itself
+/// runs outside it.
+fn installedAllocator() std.mem.Allocator {
+    var held = installed.acquire(); // glint-ignore: A021 -- ozz's callback has no Io, which an ordered lock takes; no lock is taken under this one
     defer held.deinit();
     return held.value().*;
 }
 
 fn allocate(user: ?*anyopaque, size: usize, alignment: usize) callconv(.c) ?*anyopaque {
-    const gpa = installedAllocator(user orelse return null);
+    _ = user;
+    const gpa = installedAllocator();
 
     // ozz documents alignment as a power of two; refuse anything else rather
     // than computing a bogus prefix from it.
@@ -103,9 +103,9 @@ fn deallocate(user: ?*anyopaque, block: ?*anyopaque) callconv(.c) void {
 }
 
 /// The allocator ozz is currently pointed at, kept alive for as long as it is
-/// installed. `user` in the C struct points at this. ozz's hook is
-/// process-wide and read on whichever thread allocates, so the allocator sits
-/// behind a lock, held only to copy it in or out.
+/// installed. ozz's hook is process-wide and read on whichever thread
+/// allocates, so the allocator sits behind a lock, held only to copy it in or
+/// out.
 var installed: aegis.Guarded(std.mem.Allocator) = .init(undefined);
 
 /// Routes every subsequent ozz allocation through `gpa`. Process-wide, and to
@@ -118,10 +118,10 @@ pub fn setAllocator(gpa: std.mem.Allocator, failure: *err.Failure) err.Error!voi
     const bridge = c.Allocator{
         .allocate = allocate,
         .deallocate = deallocate,
-        .user = @ptrCast(&installed), // aegis: no-danger: the guarded allocator's address, which allocate reads back
+        .user = null,
     };
     try err.check(failure, .set_allocator, c.zozzSetAllocator(&bridge));
-    var held = installed.acquire();
+    var held = installed.acquire(); // glint-ignore: A021 -- no lock is taken under this one, the package's only lock
     defer held.deinit();
     held.value().* = gpa;
 }
@@ -168,14 +168,14 @@ test "allocator bridge round-trips every alignment ozz may ask for" {
     // not just the Zig helpers.
     var alignment: usize = 1;
     while (alignment <= 64) : (alignment *= 2) {
-        const block = allocate(@ptrCast(&installed), 100, alignment) orelse {
+        const block = allocate(null, 100, alignment) orelse {
             return error.TestUnexpectedResult;
         };
         try std.testing.expect(@intFromPtr(block) % alignment == 0);
         // Write the payload so a too-small allocation trips the test allocator.
         const bytes: [*]u8 = @ptrCast(block);
         @memset(bytes[0..100], 0xAB);
-        deallocate(@ptrCast(&installed), block);
+        deallocate(null, block);
     }
 }
 
@@ -185,11 +185,11 @@ test "allocator bridge tolerates a zero-size request and a null free" {
     try setAllocator(gpa, &failure);
     defer resetAllocator(&failure) catch |e| std.debug.panic("zozz: {s}", .{@errorName(e)});
 
-    const block = allocate(@ptrCast(&installed), 0, 16) orelse {
+    const block = allocate(null, 0, 16) orelse {
         return error.TestUnexpectedResult;
     };
-    deallocate(@ptrCast(&installed), block);
-    deallocate(@ptrCast(&installed), null);
+    deallocate(null, block);
+    deallocate(null, null);
 }
 
 test "allocator bridge rejects a non-power-of-two alignment" {
@@ -198,8 +198,8 @@ test "allocator bridge rejects a non-power-of-two alignment" {
     try setAllocator(gpa, &failure);
     defer resetAllocator(&failure) catch |e| std.debug.panic("zozz: {s}", .{@errorName(e)});
 
-    try std.testing.expect(allocate(@ptrCast(&installed), 32, 3) == null);
-    try std.testing.expect(allocate(@ptrCast(&installed), 32, 0) == null);
+    try std.testing.expect(allocate(null, 32, 3) == null);
+    try std.testing.expect(allocate(null, 32, 0) == null);
 }
 
 test "getAllocator distinguishes a never-installed state from the exact allocator installed" {
@@ -218,7 +218,7 @@ test "getAllocator distinguishes a never-installed state from the exact allocato
     try std.testing.expect(got.allocate.? == &allocate);
     try std.testing.expect(got.deallocate != null);
     try std.testing.expect(got.deallocate.? == &deallocate);
-    try std.testing.expectEqual(@as(?*anyopaque, @ptrCast(&installed)), got.user);
+    try std.testing.expectEqual(@as(?*anyopaque, null), got.user);
 
     try resetAllocator(&failure);
     try std.testing.expect(getAllocator() == null);
@@ -235,7 +235,7 @@ test "a block outstanding across a swap is freed by the allocator that produced 
     try resetAllocator(&failure);
     try setAllocator(first.allocator(), &failure);
 
-    const block = allocate(@ptrCast(&installed), 128, 16) orelse {
+    const block = allocate(null, 128, 16) orelse {
         return error.TestUnexpectedResult;
     };
     try std.testing.expectEqual(@as(usize, 0), liveBlocks());
@@ -243,7 +243,7 @@ test "a block outstanding across a swap is freed by the allocator that produced 
     // The swap is the same ZozzAllocator either way — same two functions, same
     // `user` — so the seam accepts it, and the header is what keeps it sound.
     try setAllocator(second.allocator(), &failure);
-    deallocate(@ptrCast(&installed), block);
+    deallocate(null, block);
 
     try resetAllocator(&failure);
     try std.testing.expectEqual(@as(usize, 0), first.deinit());

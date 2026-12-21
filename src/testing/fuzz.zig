@@ -217,6 +217,8 @@ fn sampleClip(loaded: zozz.Animation, a: Allocator) !void {
     var animation = loaded;
     defer animation.deinit();
     var failure: zozz.Failure = .{};
+    // An empty raw clip builds, and there is no context for no tracks.
+    if (animation.numTracks() == 0) return std.testing.expectError(zozz.Error.InvalidArgument, zozz.SamplingContext.init(0, &failure));
     var context = try zozz.SamplingContext.init(animation.numTracks(), &failure);
     defer context.deinit();
     const pose = try a.alloc(zozz.SoaTransform, animation.numSoaTracks());
@@ -377,7 +379,7 @@ test "any bytes as an animation archive, runtime or raw" {
     defer guarded.end();
     const ctx = guarded.over(&seeds.animations);
     try shakedown.check(std.testing.allocator, &ctx, Loads(zozz.Animation, zozz.IArchive.loadAnimation, sampleClip).property, loader_cases);
-    try shakedown.check(std.testing.allocator, &ctx, Loads(zozz.RawAnimation, zozz.IArchive.loadRawAnimation, builds(zozz.RawAnimation, sampleClip)).property, loader_cases);
+    try shakedown.check(std.testing.allocator, &ctx, Loads(zozz.RawAnimation, zozz.IArchive.loadRawAnimation, builds(zozz.RawAnimation, sampleClip)).property, .{ .cases = loader_cases.cases, .regressions = &.{"0:2:1:0:1b"} });
 }
 
 test "any bytes as a track archive of each value type, runtime or raw" {

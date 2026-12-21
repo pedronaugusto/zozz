@@ -517,7 +517,7 @@ pub fn dev(b: *std.Build, tools: type) void {
         // Each binding against the same ozz work written in C++.
         .bench = .{
             .programs = &.{.{ .name = "zozz-bench", .source = "bench/binding.zig" }},
-            .imports = benchImports,
+            .imports = preflight.Bench.importsFrom(benchImports),
             .target = target,
             .optimize = optimize,
         },
@@ -527,7 +527,6 @@ pub fn dev(b: *std.Build, tools: type) void {
     preflight.addConsumerCheck(b, p, .{
         .package = "zozz",
         .program = p.path("ci/consumer.zig"),
-        .packages = &.{p.dependency("aegis", .{})},
     });
 }
 

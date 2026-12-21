@@ -112,7 +112,7 @@ exe.root_module.linkLibrary(zozz_dep.artifact("zozz"));  // then #include <zozz.
 Forward `optimize` as shown: zozz does not turn on Zig's C sanitizer for you,
 so a mismatched build mode is a size difference rather than a link failure, but
 a Debug library inside a release executable is still not what you meant. There
-are no package dependencies — ozz is vendored under `libs/ozz`. Zig `0.17.0` or
+are no package dependencies — ozz is vendored under `libs/ozz`. Zig `0.17.1` or
 newer.
 
 ## The API
@@ -244,12 +244,11 @@ one that has none. Not available:
 CI is preflight's (`.github/workflows/ci.yml`, generated from
 `ci/workflow.json`). Its nightly matrix runs the suite in Debug and
 ReleaseSafe on Linux x86_64 (ReleaseFast too) and aarch64, glibc; macOS
-aarch64; and Windows x86_64 and aarch64, gnu ABI; and in Debug on riscv64
-Linux under QEMU. It compiles every target in `ci/workflow.json` and
-ReleaseSmall, and links the macOS and Windows targets,
-`x86_64-windows-msvc` among them, against their SDKs. The suite on
-`x86_64-windows-msvc` is executed on a Windows machine before each release,
-in every optimize mode, until preflight's matrix executes it.
+aarch64; and Windows x86_64 and aarch64, gnu ABI; in Debug on
+`x86_64-windows-msvc`, on Linux musl, x86_64 and aarch64, and on x86_64
+FreeBSD; and on riscv64 Linux under QEMU. It compiles every target in
+`ci/workflow.json` and ReleaseSmall, and links the macOS and Windows targets
+against their SDKs.
 
 ## Testing
 

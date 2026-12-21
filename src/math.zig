@@ -10,7 +10,10 @@
 //! never costs a foreign call per arithmetic op.
 
 const std = @import("std");
+const aegis = @import("aegis");
 const c = @import("c.zig");
+
+const assert = aegis.assert;
 
 /// One joint's local-space transform.
 ///
@@ -198,7 +201,7 @@ pub const simd_float4 = struct {
     }
     /// Replaces lane `i` (0-3) with `f`'s lane x; other lanes pass through.
     pub fn withI(v: SimdFloat4, f: SimdFloat4, i: i32) SimdFloat4 {
-        std.debug.assert(i >= 0 and i <= 3);
+        assert.invariant(i >= 0 and i <= 3, "a lane index is 0 to 3");
         var arr: [4]f32 = v;
         arr[@intCast(i)] = f[0];
         return arr;
@@ -487,20 +490,20 @@ pub const simd_float4 = struct {
     /// z and w pass through from `v` unchanged; only x, y are normalized.
     pub fn normalize2(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return .{ v[0] * inv, v[1] * inv, v[2], v[3] };
     }
     /// Lane w passes through from `v` unchanged; only x, y, z are normalized.
     pub fn normalize3(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return .{ v[0] * inv, v[1] * inv, v[2] * inv, v[3] };
     }
     pub fn normalize4(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return v * @as(SimdFloat4, @splat(inv));
     }
@@ -508,21 +511,21 @@ pub const simd_float4 = struct {
     /// See `rSqrtEstNR`.
     pub fn normalizeEst2(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return .{ v[0] * inv, v[1] * inv, v[2], v[3] };
     }
     /// See `rSqrtEstNR` above: no estimate builtin in Zig, exact via `@sqrt`.
     pub fn normalizeEst3(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return .{ v[0] * inv, v[1] * inv, v[2] * inv, v[3] };
     }
     /// See `rSqrtEstNR`.
     pub fn normalizeEst4(v: SimdFloat4) SimdFloat4 {
         const sq = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3];
-        std.debug.assert(sq != 0.0);
+        assert.debug(sq != 0.0, "a vector of length 0 has no direction");
         const inv = 1.0 / @sqrt(sq);
         return v * @as(SimdFloat4, @splat(inv));
     }
@@ -877,8 +880,8 @@ pub const quaternion = struct {
     /// hitting the ill-defined near-180-degree case — dropping the `@abs` is the
     /// easy way to get this subtly wrong.
     pub fn slerp(a: SimdFloat4, b: SimdFloat4, f: f32) SimdFloat4 {
-        std.debug.assert(simd_float4.isNormalized4(a)[0] != 0);
-        std.debug.assert(simd_float4.isNormalized4(b)[0] != 0);
+        assert.debug(simd_float4.isNormalized4(a)[0] != 0, "slerp's a is normalized");
+        assert.debug(simd_float4.isNormalized4(b)[0] != 0, "slerp's b is normalized");
         const cos_half_theta = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
         if (@abs(cos_half_theta) >= 0.999) return a;
 
@@ -907,7 +910,7 @@ pub const quaternion = struct {
     /// (lane 0) — the same value, more ergonomic without SSE register pressure
     /// to justify keeping it vectorized. `axis` must be normalized.
     pub fn fromAxisAngle(axis: SimdFloat4, angle: f32) SimdFloat4 {
-        std.debug.assert(simd_float4.isNormalizedEst3(axis)[0] != 0);
+        assert.debug(simd_float4.isNormalizedEst3(axis)[0] != 0, "the axis is normalized");
         const half = angle * 0.5;
         const s = std.math.sin(half);
         const cosv = std.math.cos(half);
@@ -916,8 +919,9 @@ pub const quaternion = struct {
 
     /// `cos` (of the angle) is taken as a plain `f32`; see `fromAxisAngle`.
     pub fn fromAxisCosAngle(axis: SimdFloat4, cos: f32) SimdFloat4 {
-        std.debug.assert(simd_float4.isNormalizedEst3(axis)[0] != 0);
-        std.debug.assert(cos >= -1.0 and cos <= 1.0);
+        assert.debug(simd_float4.isNormalizedEst3(axis)[0] != 0, "the axis is normalized");
+        assert.debug(cos >= -1.0, "a cosine is at least -1");
+        assert.debug(cos <= 1.0, "a cosine is at most 1");
         const half_cos2 = (1.0 + cos) * 0.5;
         const half_sin = @sqrt(1.0 - half_cos2);
         const half_cos = @sqrt(half_cos2);
@@ -929,7 +933,7 @@ pub const quaternion = struct {
     /// behaviour; ozz's scalar `Quaternion` port keeps the real angle there
     /// instead, so the two disagree in this one corner.
     pub fn toAxisAngle(q: SimdFloat4) SimdFloat4 {
-        std.debug.assert(simd_float4.isNormalizedEst4(q)[0] != 0);
+        assert.debug(simd_float4.isNormalizedEst4(q)[0] != 0, "the quaternion is normalized");
         const clamped_w = std.math.clamp(q[3], -1.0, 1.0);
         const half_angle = std.math.acos(clamped_w);
         const s = @sqrt(1.0 - clamped_w * clamped_w);
@@ -968,7 +972,8 @@ pub const quaternion = struct {
 
     /// Same as `fromVectors`, but both inputs must already be normalized.
     pub fn fromUnitVectors(from: SimdFloat4, to: SimdFloat4) SimdFloat4 {
-        std.debug.assert(simd_float4.isNormalizedEst3(from)[0] != 0 and simd_float4.isNormalizedEst3(to)[0] != 0);
+        assert.debug(simd_float4.isNormalizedEst3(from)[0] != 0, "`from` is normalized");
+        assert.debug(simd_float4.isNormalizedEst3(to)[0] != 0, "`to` is normalized");
         const dot = from[0] * to[0] + from[1] * to[1] + from[2] * to[2];
         const real_part = 1.0 + dot;
         if (real_part < 1.0e-6) {
@@ -1125,7 +1130,7 @@ pub const mat4 = struct {
 
         const det = c0[0] * b0x + c0[1] * b1x + c0[2] * b2x + c0[3] * b3x;
         const is_invertible = det != 0.0;
-        std.debug.assert(invertible != null or is_invertible);
+        assert.debug(invertible != null or is_invertible, "a matrix that may not invert is asked for `invertible`");
         if (invertible) |out| out.* = .{ if (is_invertible) -1 else 0, 0, 0, 0 };
         const inv_det: f32 = if (is_invertible) 1.0 / det else 0.0;
 
@@ -1208,7 +1213,7 @@ pub const mat4 = struct {
     /// and `Transform` convenience overloads are not duplicated since Zig has no
     /// overloading — a caller converts its translation/scale to SimdFloat4.
     pub fn fromAffine(translation: SimdFloat4, rotation: SimdFloat4, scale: SimdFloat4) Mat4 {
-        std.debug.assert(simd_float4.isNormalizedEst4(rotation)[0] != 0);
+        assert.debug(simd_float4.isNormalizedEst4(rotation)[0] != 0, "the rotation is normalized");
         const qx = rotation[0];
         const qy = rotation[1];
         const qz = rotation[2];
@@ -1285,7 +1290,7 @@ pub const mat4 = struct {
     }
 
     pub fn fromQuaternion(rotation: SimdFloat4) Mat4 {
-        std.debug.assert(simd_float4.isNormalizedEst4(rotation)[0] != 0);
+        assert.debug(simd_float4.isNormalizedEst4(rotation)[0] != 0, "the rotation is normalized");
         const qx = rotation[0];
         const qy = rotation[1];
         const qz = rotation[2];
@@ -1584,7 +1589,7 @@ pub const Box = struct {
     /// in place; it must be at least `@sizeOf([3]f32)`. `count` of 0 gives
     /// `invalid`.
     pub fn fromPoints(first: [*]align(4) const f32, stride: usize, count: usize) Box {
-        std.debug.assert(stride >= @sizeOf([3]f32));
+        assert.invariant(stride >= @sizeOf([3]f32), "a point's stride is at least its size");
         var out = invalid;
         var p = first;
         for (0..count) |_| {

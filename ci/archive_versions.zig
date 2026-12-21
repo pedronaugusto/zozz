@@ -144,7 +144,7 @@ test "a version declared in a source file is a row, as one in a header is" {
         .{ "libs/ozz/src/animation/offline/notes.txt", "OZZ_IO_TYPE_VERSION(9, Ignored)\n" },
     };
     for (files) |f| {
-        try tmp.dir.createDirPath(std.testing.io, std.fs.path.dirname(f[0]).?);
+        try tmp.dir.createDirPath(std.testing.io, std.Io.Dir.path.dirname(f[0]).?);
         try tmp.dir.writeFile(std.testing.io, .{ .sub_path = f[0], .data = f[1] });
     }
     try std.testing.expectEqualStrings("| Type | Archive version | Declared in |\n|---|---:|---|\n" ++

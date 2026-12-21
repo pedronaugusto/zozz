@@ -299,12 +299,12 @@ fn author(gpa: std.mem.Allocator, failure: *zozz.Failure) !Images {
     _ = try chain(raw, chest, "neck", neck_joints, .{ 0, 0.1, 0 }, .{ 0, 0.1, 0 }, failure);
     for ([_]f32{ 1, -1 }, [_][]const u8{ "l", "r" }) |side, label| {
         var prefix: [32]u8 = undefined;
-        const hand = try chain(raw, chest, try std.fmt.bufPrint(&prefix, "arm_{s}", .{label}), arm_joints, .{ side * 0.1, 0, 0 }, .{ side * 0.27, 0, 0 }, failure);
+        const hand = try chain(raw, chest, try std.mem.print(&prefix, "arm_{s}", .{label}), arm_joints, .{ side * 0.1, 0, 0 }, .{ side * 0.27, 0, 0 }, failure);
         for (0..finger_count) |finger| {
             const spread: f32 = @floatFromInt(finger);
-            _ = try chain(raw, hand, try std.fmt.bufPrint(&prefix, "finger_{s}_{d}", .{ label, finger }), finger_joints, .{ side * 0.08, 0, (spread - 2) * 0.02 }, .{ side * 0.03, 0, 0 }, failure);
+            _ = try chain(raw, hand, try std.mem.print(&prefix, "finger_{s}_{d}", .{ label, finger }), finger_joints, .{ side * 0.08, 0, (spread - 2) * 0.02 }, .{ side * 0.03, 0, 0 }, failure);
         }
-        _ = try chain(raw, root, try std.fmt.bufPrint(&prefix, "leg_{s}", .{label}), leg_joints, .{ side * 0.1, -0.05, 0 }, .{ 0, -0.22, 0 }, failure);
+        _ = try chain(raw, root, try std.mem.print(&prefix, "leg_{s}", .{label}), leg_joints, .{ side * 0.1, -0.05, 0 }, .{ 0, -0.22, 0 }, failure);
     }
     var skeleton = try raw.build(failure);
     defer skeleton.deinit();

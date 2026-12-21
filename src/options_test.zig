@@ -4,75 +4,13 @@ const std = @import("std");
 const zozz = @import("zozz.zig");
 const quiet = @import("testing/quiet.zig");
 
-//=============================================================================
-// Silencing ozz's Parser
-//
-// It writes error/help/version text straight to stdout, and Zig's test runner
-// treats stdout as a framed IPC channel to `zig build test`: unframed bytes
-// there desync the protocol and hang the runner rather than failing cleanly.
-// Every call below that can reach one of those writes is wrapped, so the C++
-// still runs for real without corrupting that channel.
-//
-// The redirect is CRT-level because that is the layer ozz writes through.
-// Windows' CRT spells the same four calls with a leading underscore and names
-// the null device NUL; `std.c` declares only the POSIX spellings, and on
-// Windows its `open` does not compile at all.
-//=============================================================================
-
-const crt = if (@import("builtin").target.os.tag == .windows) struct {
-    const null_device = "NUL";
-    extern "c" fn _open(path: [*:0]const u8, flags: c_int, ...) c_int;
-    extern "c" fn _close(fd: c_int) c_int;
-    extern "c" fn _dup(fd: c_int) c_int;
-    extern "c" fn _dup2(from: c_int, to: c_int) c_int;
-    const open = _open;
-    const close = _close;
-    const dup = _dup;
-    const dup2 = _dup2;
-} else struct {
-    const null_device = "/dev/null";
-    extern "c" fn open(path: [*:0]const u8, flags: c_int, ...) c_int;
-    extern "c" fn close(fd: c_int) c_int;
-    extern "c" fn dup(fd: c_int) c_int;
-    extern "c" fn dup2(from: c_int, to: c_int) c_int;
-};
-
-/// O_WRONLY, which is 1 in both the POSIX and the Windows CRT headers.
-const write_only: c_int = 1;
-
-/// Descriptor 1, the CRT's stdout on every platform zozz builds for.
-const stdout_fd: c_int = 1;
-
-fn silencingStdout(comptime Result: type, comptime func: anytype, args: anytype) Result {
+/// `func`'s result, what ozz's parser writes to stdout meanwhile (help,
+/// version and error text) expected and dropped by the binary's stream guard.
+/// Nothing reaches the descriptor, where the test runner speaks its protocol.
+fn expectingText(comptime Result: type, comptime func: anytype, args: anytype) Result {
     const expecting: quiet.Expecting = .begin();
     defer expecting.end();
-    const devnull = crt.open(crt.null_device, write_only);
-    if (devnull < 0) return @call(.auto, func, args);
-    defer _ = crt.close(devnull);
-
-    const saved = crt.dup(stdout_fd);
-    if (saved < 0) return @call(.auto, func, args);
-    defer _ = crt.close(saved);
-
-    _ = crt.dup2(devnull, stdout_fd);
-    defer _ = crt.dup2(saved, stdout_fd);
-
     return @call(.auto, func, args);
-}
-
-/// A handle made while ozz is silenced, as any call or thread can make one.
-fn openWhileSilenced() c_int {
-    return crt.open(crt.null_device, write_only);
-}
-
-test "the runner's protocol survives a handle made while ozz is silenced" {
-    // Known red on Windows, preflight-complete 92438516: preflight 0.18.5
-    // leaves the CRT's fd 1 on the runner's protocol pipe, so the redirect
-    // closes it, this handle takes its place and the runner's next result
-    // write fails. The re-pin to a preflight that fixes it drops this skip.
-    if (@import("builtin").target.os.tag == .windows) return error.SkipZigTest;
-    const handle = silencingStdout(c_int, openWhileSilenced, .{});
-    if (handle >= 0) _ = crt.close(handle);
 }
 
 test "options: register int/float/bool/string, parse a command line, read values" {
@@ -136,7 +74,7 @@ test "options: an unknown argument fails the parse" {
     defer parser.deinit();
 
     const argv = [_][*:0]const u8{ "prog", "--this-option-does-not-exist" };
-    const result = try silencingStdout(
+    const result = try expectingText(
         zozz.Error!zozz.OptionsParseResult,
         zozz.OptionsParser.parseCommandLine,
         .{ parser, &argv, @as(?[*:0]const u8, "1.0"), @as(?[*:0]const u8, "usage"), &failure },
@@ -155,7 +93,7 @@ test "options: a missing required option fails the parse" {
     try parser.register(required, &failure);
 
     const argv = [_][*:0]const u8{"prog"};
-    const result = try silencingStdout(
+    const result = try expectingText(
         zozz.Error!zozz.OptionsParseResult,
         zozz.OptionsParser.parseCommandLine,
         .{ parser, &argv, @as(?[*:0]const u8, null), @as(?[*:0]const u8, null), &failure },
@@ -174,7 +112,7 @@ test "options: --help returns the help result rather than crashing" {
     defer parser.deinit();
 
     const argv = [_][*:0]const u8{ "prog", "--help" };
-    const result = try silencingStdout(
+    const result = try expectingText(
         zozz.Error!zozz.OptionsParseResult,
         zozz.OptionsParser.parseCommandLine,
         .{ parser, &argv, @as(?[*:0]const u8, "1.0"), @as(?[*:0]const u8, "usage"), &failure },
@@ -182,7 +120,7 @@ test "options: --help returns the help result rather than crashing" {
     try std.testing.expectEqual(zozz.OptionsParseResult.exit_success, result);
 
     // The direct call writes the same screen to stdout on demand.
-    try silencingStdout(zozz.Error!void, zozz.OptionsParser.help, .{ parser, &failure });
+    try expectingText(zozz.Error!void, zozz.OptionsParser.help, .{ parser, &failure });
 }
 
 test "options: register/unregister failures are errors, not crashes" {

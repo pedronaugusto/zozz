@@ -1,0 +1,5 @@
+{
+  "seams": [
+    { "file": "src/file.zig", "rules": ["A009"], "reason": "the one read of a file load: an .ozz image bounded by the caller's Limit, which the loader then parses" }
+  ]
+}

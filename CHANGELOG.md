@@ -65,7 +65,14 @@ could not express, so a port has the reason and not only the diff.
 
 ### Changed
 
-- The `zozz` module depends on aegis 0.2.4. The installed allocator is held
+- Zig 0.17.1 is the oldest Zig that builds zozz.
+- `zozz.math`'s contracts stop with a message naming what the caller broke.
+  A lane index past 3 (`simd_float4.withI`) and a stride below a point's size
+  (`box.fromPoints`) stop in every build, where ReleaseFast left them
+  undefined; the ones that only cost the result its meaning (a direction of
+  length 0, a rotation that is not unit) are checked in Debug.
+- The `user` pointer of the allocator `setAllocator` installs is null.
+- The `zozz` module depends on aegis 0.5.1. The installed allocator is held
   in an `aegis.Guarded` cell rather than a bare mutable global, so every read
   and write of it goes through one acquire.
 - Development runs under preflight's gate (`bay test`), with every check a Zig
@@ -73,9 +80,7 @@ could not express, so a port has the reason and not only the diff.
   gone. `zig build recon -- <Class>` replaces `tools/recon.sh`.
 - `BINDING.md`, `UPSTREAM.md` and the four files under `docs/` are one
   `docs/design.md`. The README's archive-version table moved into its Scope
-  section, and its Platforms section says what preflight's matrix runs: the
-  suite on `x86_64-windows-msvc` is executed on a Windows machine before a
-  release, not by CI.
+  section, and its Platforms section says what preflight's matrix runs.
 - `Importer.initFromGltf` is listed among the parsers of untrusted input
   (`ci/preflight.json`'s `fuzz.parsers`), with no fuzz target, so every gate
   run reports it unfuzzed. A reason in the docs said the same thing and
