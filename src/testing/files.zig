@@ -2,12 +2,13 @@
 //! and a file save, each `std.Io` call failed, cut short or canceled once and
 //! each allocation refused once. Every run loads or saves whole, or is refused
 //! with an error of zozz's set and a frame naming the call, and frees
-//! everything it allocated. And every loader and saver of the Zig API reads
-//! and writes through the `Io` it is given, not through C stdio, and every
-//! loader refuses a file over the limit it is given.
+//! everything it allocated. And every loader of the Zig API reads through the
+//! `Io` it is given, and every saver publishes through airlock on it, not
+//! through C stdio, and every loader refuses a file over the limit it is given.
 
 const std = @import("std");
 const shakedown = @import("shakedown");
+const airlock_testing = @import("airlock.testing");
 const zozz = @import("../zozz.zig");
 const quiet = @import("quiet.zig");
 
@@ -92,17 +93,22 @@ const Save = struct {
     skeleton: zozz.Skeleton,
     expected: []const u8,
     failure: zozz.Failure = .{},
+    /// airlock's syncs and renames go past the `Io`; its seam makes each one
+    /// a step of the faulted one.
+    seam: ?*airlock_testing.Seam = null,
 
     const old = "the destination as it was";
 
     pub fn setUp(s: *Save, fio: *shakedown.FaultIo) !void {
-        _ = fio;
         s.failure = .{};
+        s.seam = try .over(std.testing.allocator, fio, .{});
         try s.dir.writeFile(std.testing.io, .{ .sub_path = "skeleton.ozz", .data = old });
     }
 
     pub fn run(s: *Save, io: std.Io) !void {
-        try zozz.saveSkeletonToFile(s.skeleton, io, s.dir, "skeleton.ozz", &s.failure);
+        _ = io;
+        const reached = try zozz.saveSkeletonToFile(s.skeleton, s.seam.?.io(), s.dir, "skeleton.ozz", .data, &s.failure);
+        if (!reached.atLeast(.ordered)) return error.Unsynced;
     }
 
     pub fn check(s: *Save, io: std.Io, result: anyerror!void, injected: ?shakedown.Injected) !void {
@@ -113,8 +119,10 @@ const Save = struct {
             if (!std.mem.eql(u8, written, s.expected)) return error.Miswritten;
         } else |e| {
             if (injected == null) return e;
-            if (!isZozzError(e)) return e;
             if (s.failure.frames().len == 0) return error.Unframed;
+            if (e == error.PublishedNotDurable) {
+                if (!std.mem.eql(u8, written, s.expected)) return error.Miswritten;
+            } else if (!isZozzError(e)) return e;
             // The old file, or the new one whole when the rename was done
             // and then reported as failed.
             if (!std.mem.eql(u8, written, old) and !std.mem.eql(u8, written, s.expected)) return error.Torn;
@@ -125,7 +133,8 @@ const Save = struct {
     }
 
     pub fn tearDown(s: *Save) void {
-        _ = s;
+        if (s.seam) |seam| seam.destroy();
+        s.seam = null;
     }
 };
 
@@ -236,7 +245,7 @@ fn expectCSaveMatches(tmp: std.testing.TmpDir, object: anytype) !void {
     const full = @typeName(Handle);
     const name = comptime full[(std.mem.findScalarLast(u8, full, '.') orelse 0) + 1 ..];
     var failure: zozz.Failure = .{};
-    try @field(zozz, "save" ++ name ++ "ToFile")(object, std.testing.io, tmp.dir, "zig.ozz", &failure);
+    _ = try @field(zozz, "save" ++ name ++ "ToFile")(object, std.testing.io, tmp.dir, "zig.ozz", .none, &failure);
     // Relative to the test's working directory, as `tmpDir` makes it.
     var buffer: [64]u8 = undefined;
     const c_path = try std.mem.printSentinel(&buffer, ".zig-cache/tmp/{s}/c.ozz", .{tmp.sub_path}, 0);
@@ -282,44 +291,65 @@ test "every C ABI file save writes what the Zig API's writes, and its file load 
     try raw_clip.pushTranslation(0, 0.5, .{ 1, 2, 3 }, &failure);
     try expectCSaveMatches(tmp, raw_clip);
 
-    try expectTrackSavesMatch(tmp, zozz.RawFloatTrack, @as(f32, 0.5));
-    try expectTrackSavesMatch(tmp, zozz.RawFloat2Track, [2]f32{ 0.5, 1 });
-    try expectTrackSavesMatch(tmp, zozz.RawFloat3Track, [3]f32{ 0.5, 1, 2 });
-    try expectTrackSavesMatch(tmp, zozz.RawFloat4Track, [4]f32{ 0.5, 1, 2, 3 });
-    try expectTrackSavesMatch(tmp, zozz.RawQuaternionTrack, [4]f32{ 0, 0, 0, 1 });
+    // Each raw track with one key, and the track it builds.
+    inline for (.{
+        .{ zozz.RawFloatTrack, @as(f32, 0.5) },
+        .{ zozz.RawFloat2Track, [2]f32{ 0.5, 1 } },
+        .{ zozz.RawFloat3Track, [3]f32{ 0.5, 1, 2 } },
+        .{ zozz.RawFloat4Track, [4]f32{ 0.5, 1, 2, 3 } },
+        .{ zozz.RawQuaternionTrack, [4]f32{ 0, 0, 0, 1 } },
+    }) |row| {
+        var raw = try row[0].init(&failure);
+        defer raw.deinit();
+        try raw.pushKeyframe(.linear, 0.5, row[1], &failure);
+        try expectCSaveMatches(tmp, raw);
+        var built = try raw.build(&failure);
+        defer built.deinit();
+        try expectCSaveMatches(tmp, built);
+    }
 }
 
-/// `expectCSaveMatches` for a raw track of type `Raw` keyed with `value`,
-/// and for the track it builds.
-fn expectTrackSavesMatch(tmp: std.testing.TmpDir, comptime Raw: type, value: anytype) !void {
-    var failure: zozz.Failure = .{};
-    var raw = try Raw.init(&failure);
-    defer raw.deinit();
-    try raw.pushKeyframe(.linear, 0.5, value, &failure);
-    try expectCSaveMatches(tmp, raw);
-    var built = try raw.build(&failure);
-    defer built.deinit();
-    try expectCSaveMatches(tmp, built);
-}
-
-test "every saver of the Zig API creates its file through the Io it is given" {
+test "every saver of the Zig API creates its file through airlock, on the Io it is given" {
     const gpa = std.testing.allocator;
     var tmp = std.testing.tmpDir(.{ .iterate = true });
     defer tmp.cleanup();
     inline for (kinds) |kind| {
-        const plan = [_]shakedown.FaultIo.IoPlan.Entry{
-            .{ .at = .{ .nth = .{ .call = .dirCreateFileAtomic, .n = 1 } }, .fault = .{ .fail = error.AccessDenied } },
-        };
-        const fio = try shakedown.FaultIo.init(gpa, std.testing.io, .{ .plan = &plan });
-        defer fio.deinit();
+        const seam = try airlock_testing.Seam.create(gpa, std.testing.io, .{ .plan = &.{airlock_testing.fail(.create_temp, 1, airlock_testing.io_error)} });
+        defer seam.destroy();
         var failure: zozz.Failure = .{};
         // The create is refused before the object is read: a handle of
         // none reaches no archive call.
         const none: kind[0] = .{ .handle = null };
-        try std.testing.expectError(zozz.Error.ReadFailed, kind[2](none, fio.io(), tmp.dir, "object.ozz", &failure));
-        try std.testing.expectEqual(@as(usize, 1), fio.fired().len);
+        try std.testing.expectError(zozz.Error.ReadFailed, kind[2](none, seam.io(), tmp.dir, "object.ozz", .none, &failure));
+        try std.testing.expectEqual(1, seam.count(.create_temp));
         try std.testing.expectEqualSlices(zozz.Frame, &.{.{ .call = kind[3], .result = .io }}, failure.frames());
         var it = tmp.dir.iterate();
         try std.testing.expectEqual(@as(?std.Io.Dir.Entry, null), try it.next(std.testing.io));
     }
+}
+
+test "a save says what it reached, and a directory that cannot sync is PublishedNotDurable" {
+    const gpa = std.testing.allocator;
+    var failure: zozz.Failure = .{};
+    const image = try fixtureSkeleton(gpa);
+    defer gpa.free(image);
+    var skeleton = try zozz.Skeleton.initFromMemory(.init(image), &failure);
+    defer skeleton.deinit();
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+
+    const seam = try airlock_testing.Seam.create(gpa, std.testing.io, .{});
+    defer seam.destroy();
+    try std.testing.expectEqual(zozz.Reached.none, try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .none, &failure));
+    try std.testing.expectEqual(0, seam.syncs());
+    try std.testing.expect((try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .data, &failure)).atLeast(.data));
+    // The file's, then its directory's.
+    try std.testing.expectEqual(2, seam.syncs());
+
+    const failing = try airlock_testing.Seam.create(gpa, std.testing.io, .{ .plan = &.{airlock_testing.fail(.sync_dir, 1, airlock_testing.io_error)} });
+    defer failing.destroy();
+    try std.testing.expectError(error.PublishedNotDurable, zozz.saveSkeletonToFile(skeleton, failing.io(), tmp.dir, "new.ozz", .data, &failure));
+    try std.testing.expectEqualSlices(zozz.Frame, &.{.{ .call = .skeleton_save_file, .result = .io }}, failure.frames());
+    var buffer: [1 << 12]u8 = undefined;
+    try std.testing.expectEqualSlices(u8, image, try tmp.dir.readFile(std.testing.io, "new.ozz", &buffer));
 }

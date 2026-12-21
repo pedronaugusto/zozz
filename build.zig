@@ -1,4 +1,5 @@
 const std = @import("std");
+const airlock = @import("airlock");
 const retrofit = @import("retrofit");
 
 // `build.zig.zon`'s version and `ffi/zozz_core.h`'s ZOZZ_VERSION_* are two
@@ -243,6 +244,7 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "zozz_options", .module = optionsModule(b, options) },
             .{ .name = "aegis", .module = b.dependency("aegis", .{ .target = target, .optimize = optimize }).module("aegis") },
+            .{ .name = "airlock", .module = b.dependency("airlock", .{ .target = target, .optimize = optimize }).module("airlock") },
         },
     });
     module.linkLibrary(lib);
@@ -588,6 +590,8 @@ fn suite(b: *std.Build, p: *std.Build, target: std.Build.ResolvedTarget, optimiz
     const test_options = b.addOptions();
     test_options.addOption(?[]const u8, "skeleton_path", assets.skeleton_path);
     test_options.addOption(?[]const u8, "animation_path", assets.animation_path);
+    const published = p.dependency("airlock", .{ .target = target, .optimize = optimize });
+    const shakedown = b.dependency("shakedown", .{ .target = target, .optimize = optimize }).module("shakedown");
     const tests = b.addTest(.{
         .name = name,
         .filters = filters,
@@ -599,8 +603,11 @@ fn suite(b: *std.Build, p: *std.Build, target: std.Build.ResolvedTarget, optimiz
                 .{ .name = "zozz_options", .module = optionsModule(b, options) },
                 .{ .name = "test_options", .module = test_options.createModule() },
                 .{ .name = "aegis", .module = p.dependency("aegis", .{ .target = target, .optimize = optimize }).module("aegis") },
+                .{ .name = "airlock", .module = published.module("airlock") },
+                // Every sync and rename of a save, as steps a test can fail.
+                .{ .name = "airlock.testing", .module = airlock.testing(published, shakedown) },
                 // The guard-page allocator the load-invariant tests read through.
-                .{ .name = "shakedown", .module = b.dependency("shakedown", .{ .target = target, .optimize = optimize }).module("shakedown") },
+                .{ .name = "shakedown", .module = shakedown },
             },
         }),
     });

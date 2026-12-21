@@ -2,6 +2,7 @@
 //! host controls, or straight to a file, and reading them back the same way.
 
 const std = @import("std");
+const airlock = @import("airlock");
 const aegis = @import("aegis");
 const c = @import("c.zig");
 const err = @import("error.zig");
@@ -366,36 +367,36 @@ pub const IArchive = struct {
 };
 
 /// Writes `skeleton` alone to `sub_path` in `dir`, as `saveToFile` writes.
-pub fn saveSkeletonToFile(skeleton: Skeleton, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(Skeleton, OArchive.saveSkeleton, skeleton, io, dir, sub_path, .skeleton_save_file, failure);
+pub fn saveSkeletonToFile(skeleton: Skeleton, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(Skeleton, OArchive.saveSkeleton, skeleton, io, dir, sub_path, level, .skeleton_save_file, failure);
 }
 
 /// Writes `animation` alone to `sub_path` in `dir`, as `saveToFile` writes.
-pub fn saveAnimationToFile(animation: Animation, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(Animation, OArchive.saveAnimation, animation, io, dir, sub_path, .animation_save_file, failure);
+pub fn saveAnimationToFile(animation: Animation, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(Animation, OArchive.saveAnimation, animation, io, dir, sub_path, level, .animation_save_file, failure);
 }
 
 /// Writes `track` alone to `sub_path` in `dir`, as `saveToFile` writes.
 /// One function per track value type, matching `saveSkeletonToFile` /
 /// `saveAnimationToFile`.
-pub fn saveFloatTrackToFile(track: FloatTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(FloatTrack, OArchive.saveFloatTrack, track, io, dir, sub_path, .float_track_save_file, failure);
+pub fn saveFloatTrackToFile(track: FloatTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(FloatTrack, OArchive.saveFloatTrack, track, io, dir, sub_path, level, .float_track_save_file, failure);
 }
 
-pub fn saveFloat2TrackToFile(track: Float2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(Float2Track, OArchive.saveFloat2Track, track, io, dir, sub_path, .float2_track_save_file, failure);
+pub fn saveFloat2TrackToFile(track: Float2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(Float2Track, OArchive.saveFloat2Track, track, io, dir, sub_path, level, .float2_track_save_file, failure);
 }
 
-pub fn saveFloat3TrackToFile(track: Float3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(Float3Track, OArchive.saveFloat3Track, track, io, dir, sub_path, .float3_track_save_file, failure);
+pub fn saveFloat3TrackToFile(track: Float3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(Float3Track, OArchive.saveFloat3Track, track, io, dir, sub_path, level, .float3_track_save_file, failure);
 }
 
-pub fn saveFloat4TrackToFile(track: Float4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(Float4Track, OArchive.saveFloat4Track, track, io, dir, sub_path, .float4_track_save_file, failure);
+pub fn saveFloat4TrackToFile(track: Float4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(Float4Track, OArchive.saveFloat4Track, track, io, dir, sub_path, level, .float4_track_save_file, failure);
 }
 
-pub fn saveQuaternionTrackToFile(track: QuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(QuaternionTrack, OArchive.saveQuaternionTrack, track, io, dir, sub_path, .quaternion_track_save_file, failure);
+pub fn saveQuaternionTrackToFile(track: QuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(QuaternionTrack, OArchive.saveQuaternionTrack, track, io, dir, sub_path, level, .quaternion_track_save_file, failure);
 }
 
 /// Writes `raw` alone to `sub_path` in `dir`, as `saveToFile` writes —
@@ -403,40 +404,48 @@ pub fn saveQuaternionTrackToFile(track: QuaternionTrack, io: std.Io, dir: std.Io
 /// what a cook stage uses to hand its output to the next one. The read side is
 /// `RawSkeleton.initFromFile` and its equivalents, which own the file's
 /// lifetime the same way the runtime loaders do.
-pub fn saveRawSkeletonToFile(raw: RawSkeleton, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawSkeleton, OArchive.saveRawSkeleton, raw, io, dir, sub_path, .raw_skeleton_save_file, failure);
+pub fn saveRawSkeletonToFile(raw: RawSkeleton, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawSkeleton, OArchive.saveRawSkeleton, raw, io, dir, sub_path, level, .raw_skeleton_save_file, failure);
 }
 
-pub fn saveRawAnimationToFile(raw: RawAnimation, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawAnimation, OArchive.saveRawAnimation, raw, io, dir, sub_path, .raw_animation_save_file, failure);
+pub fn saveRawAnimationToFile(raw: RawAnimation, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawAnimation, OArchive.saveRawAnimation, raw, io, dir, sub_path, level, .raw_animation_save_file, failure);
 }
 
-pub fn saveRawFloatTrackToFile(raw: RawFloatTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawFloatTrack, OArchive.saveRawFloatTrack, raw, io, dir, sub_path, .raw_float_track_save_file, failure);
+pub fn saveRawFloatTrackToFile(raw: RawFloatTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawFloatTrack, OArchive.saveRawFloatTrack, raw, io, dir, sub_path, level, .raw_float_track_save_file, failure);
 }
 
-pub fn saveRawFloat2TrackToFile(raw: RawFloat2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawFloat2Track, OArchive.saveRawFloat2Track, raw, io, dir, sub_path, .raw_float2_track_save_file, failure);
+pub fn saveRawFloat2TrackToFile(raw: RawFloat2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawFloat2Track, OArchive.saveRawFloat2Track, raw, io, dir, sub_path, level, .raw_float2_track_save_file, failure);
 }
 
-pub fn saveRawFloat3TrackToFile(raw: RawFloat3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawFloat3Track, OArchive.saveRawFloat3Track, raw, io, dir, sub_path, .raw_float3_track_save_file, failure);
+pub fn saveRawFloat3TrackToFile(raw: RawFloat3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawFloat3Track, OArchive.saveRawFloat3Track, raw, io, dir, sub_path, level, .raw_float3_track_save_file, failure);
 }
 
-pub fn saveRawFloat4TrackToFile(raw: RawFloat4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawFloat4Track, OArchive.saveRawFloat4Track, raw, io, dir, sub_path, .raw_float4_track_save_file, failure);
+pub fn saveRawFloat4TrackToFile(raw: RawFloat4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawFloat4Track, OArchive.saveRawFloat4Track, raw, io, dir, sub_path, level, .raw_float4_track_save_file, failure);
 }
 
-pub fn saveRawQuaternionTrackToFile(raw: RawQuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, failure: *err.Failure) err.Error!void {
-    return saveToFile(RawQuaternionTrack, OArchive.saveRawQuaternionTrack, raw, io, dir, sub_path, .raw_quaternion_track_save_file, failure);
+pub fn saveRawQuaternionTrackToFile(raw: RawQuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
+    return saveToFile(RawQuaternionTrack, OArchive.saveRawQuaternionTrack, raw, io, dir, sub_path, level, .raw_quaternion_track_save_file, failure);
 }
+
+/// What a file save fails with. `PublishedNotDurable` is the one failure that
+/// leaves the new file in place: the rename was done, and the sync of its
+/// directory after it was not.
+pub const SaveError = err.Error || error{PublishedNotDurable};
 
 /// Writes `object` alone, by `saveTo`, to `sub_path` in `dir` through
-/// `io`, in this target's byte order: written beside its destination and
-/// renamed over it once synced, so a refused save leaves the file old, or
-/// new and whole. The file's own failures name `call`; `saveTo`'s name
-/// its archive call; a write the file system refuses is `ReadFailed`, the
-/// error the C `io` result maps to. No C stdio sits under the Zig API.
+/// `io`, in this target's byte order: written beside its destination, synced
+/// at `level`, renamed over it, and the directory synced at `level`, so a
+/// refused save leaves the file old, or new and whole. Returns what the file
+/// system reached, which may be less than `level` where it refuses the sync a
+/// level needs. The file's own failures name `call`; `saveTo`'s name its
+/// archive call; a write, sync or rename the file system refuses is
+/// `ReadFailed`, the error the C `io` result maps to. No C stdio sits under
+/// the Zig API.
 fn saveToFile(
     comptime T: type,
     comptime saveTo: fn (OArchive, T, *err.Failure) err.Error!void,
@@ -444,30 +453,35 @@ fn saveToFile(
     io: std.Io,
     dir: std.Io.Dir,
     sub_path: []const u8,
+    level: airlock.Level,
     call: err.Call,
     failure: *err.Failure,
-) err.Error!void {
-    var atomic = dir.createFileAtomic(io, sub_path, .{ .replace = true }) catch |e| return switch (e) {
+) SaveError!airlock.Reached {
+    var pending = airlock.create(io, dir, sub_path, .{}) catch |e| return switch (e) {
         error.FileNotFound => err.refuse(failure, call, err.Error.FileNotFound),
         else => err.refuse(failure, call, err.Error.ReadFailed),
     };
-    // Deletes the file beside the destination unless `replace` renamed it.
-    defer atomic.deinit(io);
+    // Removes the file beside the destination unless `commit` renamed it.
+    defer pending.discard(io);
     var buffer: [4096]u8 = undefined;
-    var sink: FileSink = .{ .file = atomic.file.writer(io, &buffer) };
+    var sink: FileSink = .{ .writer = pending.writer(io, &buffer) };
     const stream = sink.stream();
-    var out = try OArchive.init(&stream, nativeEndianness(), failure);
-    defer out.deinit();
-    try saveTo(out, object, failure);
-    sink.file.interface.flush() catch return err.refuse(failure, call, err.Error.ReadFailed);
-    atomic.file.sync(io) catch return err.refuse(failure, call, err.Error.ReadFailed);
-    atomic.replace(io) catch return err.refuse(failure, call, err.Error.ReadFailed);
+    {
+        var out = try OArchive.init(&stream, nativeEndianness(), failure);
+        defer out.deinit();
+        try saveTo(out, object, failure);
+    }
+    const committed = pending.commit(io, .{ .level = level }) catch |e| {
+        const refused = err.refuse(failure, call, err.Error.ReadFailed);
+        return if (e == error.PublishedNotDurable) error.PublishedNotDurable else refused;
+    };
+    return committed.reached;
 }
 
-/// A `Stream` that writes into a `std.Io` file writer; a short write is
-/// the archive's IO refusal.
+/// A `Stream` that writes into a `std.Io.Writer`; a short write is the
+/// archive's IO refusal.
 const FileSink = struct {
-    file: std.Io.File.Writer,
+    writer: *std.Io.Writer,
 
     fn opened(user: ?*anyopaque) callconv(.c) c_int {
         _ = user;
@@ -478,7 +492,7 @@ const FileSink = struct {
         const sink: *FileSink = @ptrCast(@alignCast(user orelse return 0)); // aegis: no-danger: user is the sink this file handed the archive stream, which hands it back unchanged
         if (size == 0) return 0;
         const bytes: [*]const u8 = @ptrCast(data orelse return 0); // aegis: no-danger: the archive writes size bytes of its own buffer, read here only up to size
-        sink.file.interface.writeAll(bytes[0..size]) catch return 0;
+        sink.writer.writeAll(bytes[0..size]) catch return 0;
         return size;
     }
 

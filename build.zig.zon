@@ -24,6 +24,10 @@
         },
     },
     .dependencies = .{
+        .airlock = .{
+            .url = "git+https://github.com/pedronaugusto/airlock?ref=v0.8.2#8d752e311f69d4284e0fd05b4c97cc8604910a66",
+            .hash = "airlock-0.8.2-rfvu6JV4CQDWNbatvWMFVQ_G3llS7a5u0DiR4l_oqLji",
+        },
         .retrofit = .{
             .url = "git+https://github.com/pedronaugusto/retrofit?ref=v0.1.1#3424583b866bddae13577437c7a5ed054b69444b",
             .hash = "retrofit-0.1.1-5ZQtkT35AADoLBeZbCoxY6Id--88yEM10tFlQEvKb-8G",

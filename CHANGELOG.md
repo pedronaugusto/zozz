@@ -38,8 +38,10 @@ could not express, so a port has the reason and not only the diff.
   `initFromFile(gpa, io, dir, sub_path, limit, failure)` reads the file whole,
   at most `limit` bytes (a `zozz.FileLimit`), into a block from `gpa` and
   parses it as `initFromMemory` does; `save<Type>ToFile(object, io, dir,
-  sub_path, failure)` writes beside the destination and renames over it once
-  synced. A file over `limit` is `BadFormat` with a record naming
+  sub_path, level, failure)` writes beside the destination, syncs at `level`
+  (a `zozz.Level`) and renames over it, through airlock, and returns the level
+  the file system reached (`zozz.Reached`). A rename done whose directory then
+  could not sync is `error.PublishedNotDurable`: the new file is in place. A file over `limit` is `BadFormat` with a record naming
   `File.length`, and a refusal for the content names the `*_load_memory`
   call. The old shape opened `path` with C stdio inside ozz: a second read
   path no `Io` reached, so no fault injection covered it, a cancel could not

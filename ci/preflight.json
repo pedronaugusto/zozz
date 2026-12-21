@@ -1,7 +1,7 @@
 {
   "sources": ["src"],
   "test_roots": ["src/zozz.zig"],
-  "test_dependencies": ["zozz_h", "mathref_h", "test_options", "shakedown"],
+  "test_dependencies": ["zozz_h", "mathref_h", "test_options", "shakedown", "airlock.testing"],
   "fuzz": {
     "parsers": [
       "initFromMemory", "initFromFile",

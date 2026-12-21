@@ -287,8 +287,11 @@ there is one parse path, the fault-injecting `Io` of the tests reaches every
 file call, and no C stdio sits under the Zig API. A refusal of the file itself
 (missing, unreadable, or over the limit, with a `File.length` record) names
 the `*_load_file` call; a refusal of its content names `*_load_memory`. A save
-writes through the same `Io`, beside its destination, and renames over it once
-synced. The C ABI's `*LoadFile` and `*SaveFile` stay for C hosts, opening
+publishes through [airlock](https://github.com/pedronaugusto/airlock) on the
+same `Io`: written beside its destination, synced at the `zozz.Level` the
+caller names, renamed over it, and the directory synced. It returns the level
+the file system reached, and the one failure that leaves the new file in place
+is an error of its own, `PublishedNotDurable`. The C ABI's `*LoadFile` and `*SaveFile` stay for C hosts, opening
 `path` through `ozz::io::File`.
 
 NaN ratios are refused, and every entry point taking SoA memory or a matrix

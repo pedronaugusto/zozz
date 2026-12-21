@@ -899,7 +899,7 @@ test "the offline types round-trip through a file, and through its bytes" {
     defer raw.deinit();
     try raw.pushTranslation(0, 0.0, .{ 7, 8, 9 }, &failure);
     try raw.pushTranslation(0, 2.0, .{ 1, 0, 0 }, &failure);
-    try zozz.saveRawAnimationToFile(raw, io, tmp.dir, "clip.ozz", &failure);
+    _ = try zozz.saveRawAnimationToFile(raw, io, tmp.dir, "clip.ozz", .none, &failure);
 
     {
         var loaded = try zozz.RawAnimation.initFromFile(gpa, io, tmp.dir, "clip.ozz", .fromRaw(1 << 20), &failure);

@@ -6,6 +6,7 @@
 //! see `integration_test.zig` for a complete load -> sample -> convert example.
 
 const std = @import("std");
+const airlock = @import("airlock");
 const aegis = @import("aegis");
 
 pub const c = @import("c.zig");
@@ -119,6 +120,10 @@ pub const Endianness = archive_mod.Endianness;
 pub const nativeEndianness = archive_mod.nativeEndianness;
 pub const OArchive = archive_mod.OArchive;
 pub const IArchive = archive_mod.IArchive;
+/// How durable a file save is asked to be, and what it reached.
+pub const Level = airlock.Level;
+pub const Reached = airlock.Reached;
+pub const SaveError = archive_mod.SaveError;
 pub const saveSkeletonToFile = archive_mod.saveSkeletonToFile;
 pub const saveAnimationToFile = archive_mod.saveAnimationToFile;
 pub const saveFloatTrackToFile = archive_mod.saveFloatTrackToFile;

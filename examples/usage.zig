@@ -23,7 +23,7 @@ fn authorAssets(io: std.Io) !void {
 
     var skeleton = try raw_skeleton.build(&failure);
     defer skeleton.deinit();
-    try zozz.saveSkeletonToFile(skeleton, io, std.Io.Dir.cwd(), "skeleton.ozz", &failure);
+    _ = try zozz.saveSkeletonToFile(skeleton, io, std.Io.Dir.cwd(), "skeleton.ozz", .data, &failure);
 
     // Every track is fully keyed, the child's included: a raw animation never
     // sees a skeleton, so a track with no keys bakes IDENTITY rather than the
@@ -41,7 +41,7 @@ fn authorAssets(io: std.Io) !void {
     // 0 builds no iframes: a clip this short has few keys to walk on a seek.
     var clip = try raw_clip.build(0, &failure);
     defer clip.deinit();
-    try zozz.saveAnimationToFile(clip, io, std.Io.Dir.cwd(), "walk.ozz", &failure);
+    _ = try zozz.saveAnimationToFile(clip, io, std.Io.Dir.cwd(), "walk.ozz", .data, &failure);
 }
 
 pub fn main(init: std.process.Init) !void {
