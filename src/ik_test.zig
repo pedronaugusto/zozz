@@ -256,7 +256,7 @@ test "IK job defaults match ozz's own" {
     // one that rots. ozz ships the values through `zozzIKTwoBoneJobDefaults`
     // and `zozzIKAimJobDefaults` so a binding need not copy them; this test
     // makes that copy an assertion rather than a hope, failing the next time
-    // a re-vendor retunes one.
+    // a new pin retunes one.
     const c = @import("c.zig");
     const dummy = zozz.mat4_identity;
 

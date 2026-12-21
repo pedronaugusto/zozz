@@ -4,7 +4,7 @@
 // Load starts by freeing what the object held, and a load that refuses
 // partway frees what it read: either way the object must report nothing,
 // not sizes over freed memory. zozz always loads into a new object, so only
-// ozz's own API reaches this: libs/patches/ozz-archive-invariants.patch's
+// ozz's own API reaches this: patches/ozz/0003's
 // evidence that a refusal leaves the object empty.
 //
 // Test-only. Not part of the zozz library or its ABI.

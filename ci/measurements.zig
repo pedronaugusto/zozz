@@ -44,7 +44,7 @@ pub fn main(init: std.process.Init) !u8 {
         .{ .value = try a.print("{d}", .{ledger.language}), .description = "provided by the Zig language (`LANGUAGE`)" },
         .{ .value = try a.print("{d}", .{ledger.internal}), .description = "internal to ozz or compiled by no source here (`INTERNAL`)" },
         .{ .value = try a.print("{d}", .{assertions(smoke)}), .description = "assertions in the standalone C smoke test" },
-        .{ .value = try a.print("{d}", .{try countTranslationUnits(a, io, cwd)}), .description = "vendored ozz translation units `build.zig` compiles" },
+        .{ .value = try a.print("{d}", .{try countTranslationUnits(a, io, cwd)}), .description = "ozz translation units `build.zig` compiles" },
         .{ .value = try a.print("{d}", .{try countFiles(io, cwd, "ffi", ".cpp")}), .description = "zozz C++ translation units (`ffi/*.cpp`)" },
         .{ .value = try a.print("{d}", .{try countFiles(io, cwd, "ci/probes", ".patch")}), .description = "invariants `bay probe` mutates, each with the test that must notice" },
     };
@@ -139,12 +139,12 @@ fn assertions(text: []const u8) usize {
     return count;
 }
 
-/// The quoted `libs/ozz/….cc` paths in build.zig.
+/// The quoted `src/….cc` paths in build.zig, ozz's.
 fn countTranslationUnits(a: std.mem.Allocator, io: Io, root: Io.Dir) !usize {
     const text = try aegis.own.readFile(io, root, "build.zig", a, .fromRaw(max_file_bytes));
     var count: usize = 0;
     var from: usize = 0;
-    while (std.mem.findPos(u8, text, from, "\"libs/ozz/")) |at| {
+    while (std.mem.findPos(u8, text, from, "\"src/")) |at| {
         const end = std.mem.findScalarPos(u8, text, at + 1, '"') orelse break;
         if (std.mem.endsWith(u8, text[at + 1 .. end], ".cc")) count += 1;
         from = end + 1;

@@ -46,7 +46,7 @@ struct TriggeringState {
 constexpr uint64_t kTriggeringMagic = 0x7A6F7A7A54524747ull;
 
 // The header publishes a byte count; these are what make it true rather than
-// hopeful. A vendored ozz that grows either type fails the build here, which
+// hopeful. An ozz that grows either type fails the build here, which
 // is the one place that number has to change.
 static_assert(sizeof(TriggeringState) <= sizeof(ZozzTrackTriggeringIterator),
               "ZOZZ_TRACK_TRIGGERING_ITERATOR_SIZE is too small for ozz's "

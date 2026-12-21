@@ -65,6 +65,12 @@ could not express, so a port has the reason and not only the diff.
 
 ### Changed
 
+- ozz is a dependency pinned by hash instead of a copy in the package. The
+  build copies its headers and sources and applies the patches in
+  `patches/ozz` with retrofit, exactly, or stops naming the patch and hunk
+  that no longer fit. A consumer fetches ozz's repository once, 43 MB
+  compressed with its samples' media. The package no longer ships ozz's
+  sources, `LICENSE.md` or `AUTHORS.md`: they are in the fetched ozz.
 - Zig 0.17.1 is the oldest Zig that builds zozz.
 - `zozz.math`'s contracts stop with a message naming what the caller broke.
   A lane index past 3 (`simd_float4.withI`) and a stride below a point's size
@@ -92,18 +98,16 @@ could not express, so a port has the reason and not only the diff.
   a count it never checked: a skeleton whose name block claims a negative
   size faulted inside `Skeleton::Load`, and a raw archive's vector or string
   count reached `resize` as it stood. An unsupported version loaded as an
-  empty object. `libs/ozz` now carries `libs/patches/ozz-archive-counts.patch`,
-  which checks every version and count against ozz's limits and the bytes
-  left before anything is sized, bounds a raw skeleton's nesting, and refuses
-  through the record above. `libs/ozz` was upstream byte for byte, and had no
-  way to say so short of crashing; `check-vendor` now proves upstream plus
-  exactly the listed patches.
+  empty object. ozz is built with a patch now (`patches/ozz/0001`), which checks
+  every version and count against ozz's limits and the bytes left before
+  anything is sized, bounds a raw skeleton's nesting, and refuses through the
+  record above.
 - A load or build that ozz could not allocate for wrote through the null
   block: `Skeleton`, `Animation` and `Track` built their spans over it, the
   builders filled them, `ozz::New` constructed at address zero, and a
   suppressed log line did the same with its stream. Each now reports the
   failure, and the loader or builder returns `OutOfMemory`
-  (`libs/patches/ozz-checked-allocation.patch`). Inside a standard
+  (`patches/ozz/0002`). Inside a standard
   container, which has no failure path, ozz aborts instead of constructing
   at null; every count an archive gives one is checked before it resizes.
 - An archive whose counts fit loaded whatever it held, and the jobs read
@@ -113,36 +117,36 @@ could not express, so a port has the reason and not only the diff.
   holding other keys or an interval seeking past the last. Each is
   `BadFormat` now, its record naming the field (`Skeleton.joint_parents`,
   `Track.ratios`, `Animation.translations`...) and where it broke
-  (`libs/patches/ozz-archive-invariants.patch`).
+  (`patches/ozz/0003`).
 - Sampling an unnamed clip with iframes read up to three bytes past the
   block ozz allocated for it, on a seek to its last iframe: ozz's group-varint
   decoder loads four bytes per value and only a name after the entries
-  covered them (`libs/patches/ozz-gv4-padding.patch`).
+  covered them (`patches/ozz/0004`).
 - Saving or loading an animation of no tracks, which ozz builds from a raw
   animation of none, or a track of no keys of any value type but float,
   accessed a member through a null pointer: an array of none is often an
   empty span, and ozz serialized an array from the address of its first
-  element's members (`libs/patches/ozz-arrays-of-none.patch`).
+  element's members (`patches/ozz/0005`).
 - A raw track archive's keyframe could hold any byte as its interpolation,
   and ozz loaded it as a mode that does not exist, which building the track
   then read. A mode other than step or linear is `BadFormat` now, its
   record `RawTrackKeyframe.interpolation`
-  (`libs/patches/ozz-raw-track-interpolation.patch`).
+  (`patches/ozz/0006`).
 - A skeleton archive's rest pose could hold rotations that are no unit
   quaternion, in a joint's lane or a padding lane, and placing its joints
   then failed ozz's assert in `LocalToModelJob`, aborting the host. Such a
   skeleton is `BadFormat` now, its record `Skeleton.joint_rest_poses`
-  naming the SoA block (`libs/patches/ozz-rest-pose-rotations.patch`).
+  naming the SoA block (`patches/ozz/0007`).
 - A raw skeleton whose joint rotation is not a number, which an archive can
   hold, or squares past a float, which `addJoint` takes, built into a
   skeleton whose joints `LocalToModelJob` could not place without failing
   ozz's assert. `RawSkeleton.validate` is false for it now, and `build`
-  `InvalidData` (`libs/patches/ozz-raw-skeleton-rotations.patch`).
+  `InvalidData` (`patches/ozz/0008`).
 - A raw animation key time or raw track keyframe ratio that is not a number,
   which an archive can hold, validated: building the animation stopped on
   ozz's assert, or with asserts off built the NaN into the clip.
   `validate` is false for it now, and `build` `InvalidData`
-  (`libs/patches/ozz-raw-validation-nan.patch`).
+  (`patches/ozz/0009`).
 - `decodeGV4` and `decodeGV4Stream` read past the bytes they were given:
   they checked only the minimum size, then let ozz's decoder read the length
   a group's first byte claims plus the three bytes it loads past every group,
@@ -171,7 +175,7 @@ could not express, so a port has the reason and not only the diff.
 - The archive-version table left out the five element types the offline
   archives declare in source files (`RawAnimation::JointTrack` and its three
   key types, `RawSkeleton::Joint`); `zig build archive-versions` reads
-  `libs/ozz/src` as well as `libs/ozz/include` now.
+  ozz's `src` as well as its `include` now.
 - The `ShiftL` site recorded for the sanitizer exemption was
   `simd_math_ref-inl.h:1491`; the shift is at `simd_math_ref-inl.h:1493`.
 

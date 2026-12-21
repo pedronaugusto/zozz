@@ -4,7 +4,7 @@
 // The package ships no .ozz files. Instead, the tests build a small skeleton
 // and clip through ozz's own offline builders and serialise them in memory, so
 // the suite is self-contained, carries no third-party asset provenance, and is
-// always version-matched to the vendored runtime.
+// always version-matched to the pinned runtime.
 //
 // It also earns a second keep: exercising the offline builders proves they
 // compile and link here, which is the foundation any future glTF -> .ozz cook

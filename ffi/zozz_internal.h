@@ -87,7 +87,7 @@ ZozzResult Refuse(ZozzRefusal* refusal, const char (&what)[N], uint64_t value,
 }
 
 /// The refusal an ozz Load recorded on `archive`, carried into `refusal`
-/// (libs/patches/ozz-archive-counts.patch): IO when a count ran past the
+/// (patches/ozz/0001): IO when a count ran past the
 /// bytes left, since the archive ends before what it claims; BAD_FORMAT
 /// when it broke a bound of ozz's.
 inline ZozzResult RefusedBy(const ozz::io::IArchive& archive,

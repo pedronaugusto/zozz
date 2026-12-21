@@ -49,7 +49,7 @@ extern "C" {
 /// Compare against the ZOZZ_VERSION_* macros to detect a header/library skew.
 ZOZZ_API uint32_t zozzVersion(void);
 
-/// Version of the vendored ozz-animation runtime, same packing.
+/// Version of the ozz-animation runtime, same packing.
 ZOZZ_API uint32_t zozzOzzVersion(void);
 
 //===----------------------------------------------------------------------===//

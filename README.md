@@ -4,9 +4,9 @@
 
 Zig bindings for the [ozz-animation](https://github.com/guillaumeblanc/ozz-animation)
 runtime: load a skeleton and a clip, sample, blend, apply IK, skin a mesh, and
-build those assets offline. Upstream ozz `0.17.0` is vendored with only the
-defect fixes in `libs/patches` applied, and reached through a C ABI of this
-package's own, with a Zig wrapper over it.
+build those assets offline. Upstream ozz `0.17.0` is a pinned dependency, built
+with only the defect fixes in `patches/ozz` applied, and reached through a C ABI
+of this package's own, with a Zig wrapper over it.
 
 ## Usage
 
@@ -111,9 +111,9 @@ exe.root_module.linkLibrary(zozz_dep.artifact("zozz"));  // then #include <zozz.
 
 Forward `optimize` as shown: zozz does not turn on Zig's C sanitizer for you,
 so a mismatched build mode is a size difference rather than a link failure, but
-a Debug library inside a release executable is still not what you meant. There
-are no package dependencies — ozz is vendored under `libs/ozz`. Zig `0.17.1` or
-newer.
+a Debug library inside a release executable is still not what you meant. ozz
+is a dependency of zozz pinned by hash: Zig fetches its whole repository once,
+its samples' media included (a 43 MB archive in Zig's cache). Zig `0.17.1` or newer.
 
 ## The API
 
@@ -167,46 +167,25 @@ With `-Dgltf` or `-Doptions` off, the calls behind them return
 the linked library what it was compiled with, which tells a feature absent from
 this build apart from a call that failed.
 
-| Type | Archive version | Declared in |
-|---|---:|---|
-| `animation::Animation` | 7 | `include/ozz/animation/runtime/animation.h` |
-| `animation::Float2Track` | 1 | `include/ozz/animation/runtime/track.h` |
-| `animation::Float3Track` | 1 | `include/ozz/animation/runtime/track.h` |
-| `animation::Float4Track` | 1 | `include/ozz/animation/runtime/track.h` |
-| `animation::FloatTrack` | 1 | `include/ozz/animation/runtime/track.h` |
-| `animation::QuaternionTrack` | 1 | `include/ozz/animation/runtime/track.h` |
-| `animation::Skeleton` | 2 | `include/ozz/animation/runtime/skeleton.h` |
-| `animation::offline::RawAnimation::JointTrack` | 1 | `src/animation/offline/raw_animation_archive.cc` |
-| `animation::offline::RawAnimation::RotationKey` | 1 | `src/animation/offline/raw_animation_archive.cc` |
-| `animation::offline::RawAnimation::ScaleKey` | 1 | `src/animation/offline/raw_animation_archive.cc` |
-| `animation::offline::RawAnimation::TranslationKey` | 1 | `src/animation/offline/raw_animation_archive.cc` |
-| `animation::offline::RawAnimation` | 3 | `include/ozz/animation/offline/raw_animation.h` |
-| `animation::offline::RawFloat2Track` | 1 | `include/ozz/animation/offline/raw_track.h` |
-| `animation::offline::RawFloat3Track` | 1 | `include/ozz/animation/offline/raw_track.h` |
-| `animation::offline::RawFloat4Track` | 1 | `include/ozz/animation/offline/raw_track.h` |
-| `animation::offline::RawFloatTrack` | 1 | `include/ozz/animation/offline/raw_track.h` |
-| `animation::offline::RawQuaternionTrack` | 1 | `include/ozz/animation/offline/raw_track.h` |
-| `animation::offline::RawSkeleton::Joint` | 1 | `src/animation/offline/raw_skeleton_archive.cc` |
-| `animation::offline::RawSkeleton` | 1 | `include/ozz/animation/offline/raw_skeleton.h` |
-ndary check, the ABI guard, what upstream does that the
-boundary stands in front of, and how the vendored copy is checked and updated.
+[docs/design.md](docs/design.md) says how it is put together: the layers, the
+binding conventions, the boundary check, the ABI guard, what upstream does that
+the boundary stands in front of, and how ozz's pin and its patches are kept.
 
 ## Scope
 
-ozz-animation at the vendored version: ozz `0.17.0`, its commit pinned, taken
-with only the patches in `libs/patches` applied, each listed in
-[docs/design.md](docs/design.md#patches); `zig build check-vendor` fetches that
-commit, applies them and diffs the result against `libs/` in the gate. Every public name ozz declares in its include tree is
-accounted for: `zig build check-coverage` enumerates them from ozz's headers,
-requires a verdict for each (bound across the C ABI, delivered as a C callback,
+ozz-animation `0.17.0`, its commit pinned by hash, with only the patches in
+`patches/ozz` applied, each listed in [docs/design.md](docs/design.md#patches).
+The build applies them exactly or stops. Every public name ozz declares in its
+include tree is accounted for: `zig build check-coverage` enumerates them from
+ozz's headers, requires a verdict for each (bound across the C ABI, delivered as a C callback,
 provided in Zig, provided by the Zig language, or internal to ozz) and fails on
 one that has none. Not available:
 
 - **The FBX importer**, which needs the proprietary Autodesk FBX SDK. Its
-  sources are not vendored.
+  sources are not built.
 - **`gltf2ozz`'s command line.** Its driver (`OzzImporter::operator()`,
   `Importer.run`) is configured through jsoncpp, which upstream keeps outside
-  the vendored tree, and reports `error.Unsupported`. The importer underneath
+  its sources, and reports `error.Unsupported`. The importer underneath
   builds: `Importer.initFromGltf` reads glTF and glb and hands back the
   `RawSkeleton` and `RawAnimation` the offline builders take, so a file is
   imported, optimised and built in process.
@@ -282,7 +261,7 @@ work in C++.
 | **38** | provided by the Zig language (`LANGUAGE`) |
 | **32** | internal to ozz or compiled by no source here (`INTERNAL`) |
 | **207** | assertions in the standalone C smoke test |
-| **41** | vendored ozz translation units `build.zig` compiles |
+| **41** | ozz translation units `build.zig` compiles |
 | **20** | zozz C++ translation units (`ffi/*.cpp`) |
 | **18** | invariants `bay probe` mutates, each with the test that must notice |
 <!-- END GENERATED -->
@@ -300,6 +279,7 @@ the binding conventions a new area follows, are in
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE), which covers this package's own code. Vendored
-ozz-animation is MIT, copyright Guillaume Blanc and contributors; its licence
-text ships at `libs/ozz/LICENSE.md` and its authors at `libs/ozz/AUTHORS.md`.
+MIT, see [LICENSE](LICENSE), which covers this package's own code. ozz-animation,
+which the built library contains, is MIT, copyright Guillaume Blanc and
+contributors; its licence text is `LICENSE.md` in its repository, and its
+authors are in `AUTHORS.md`.

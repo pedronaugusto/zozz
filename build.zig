@@ -1,4 +1,5 @@
 const std = @import("std");
+const retrofit = @import("retrofit");
 
 // `build.zig.zon`'s version and `ffi/zozz_core.h`'s ZOZZ_VERSION_* are two
 // homes for one fact: the first is what a Zig consumer resolves, the second
@@ -37,79 +38,79 @@ fn headerDefine(comptime source: []const u8, comptime name: []const u8) comptime
     }
 }
 
-/// Sources of the vendored ozz runtime that zozz actually needs.
+/// Sources of the ozz runtime that zozz actually needs, in the patched tree.
 ///
 /// This list is explicit rather than a directory glob for two reasons: a glob
-/// would silently start compiling whatever a future re-vendor drops in, and
+/// would silently start compiling whatever a future pin brings in, and
 /// several ozz translation units (the offline builders, the FBX/glTF
 /// importers, the sample framework) pull in dependencies that have no place in
 /// a runtime library.
 const ozz_runtime_sources = [_][]const u8{
     // base — allocation, logging, platform shims
-    "libs/ozz/src/base/log.cc",
-    "libs/ozz/src/base/platform.cc",
-    "libs/ozz/src/base/memory/allocator.cc",
+    "src/base/log.cc",
+    "src/base/platform.cc",
+    "src/base/memory/allocator.cc",
     // base — archive serialisation, the .ozz reader
-    "libs/ozz/src/base/io/archive.cc",
-    "libs/ozz/src/base/io/stream.cc",
-    "libs/ozz/src/base/containers/string_archive.cc",
-    "libs/ozz/src/base/encode/group_varint.cc",
+    "src/base/io/archive.cc",
+    "src/base/io/stream.cc",
+    "src/base/containers/string_archive.cc",
+    "src/base/encode/group_varint.cc",
     // base — maths and their archive extensions
-    "libs/ozz/src/base/maths/box.cc",
-    "libs/ozz/src/base/maths/math_archive.cc",
-    "libs/ozz/src/base/maths/simd_math.cc",
-    "libs/ozz/src/base/maths/simd_math_archive.cc",
-    "libs/ozz/src/base/maths/soa_math_archive.cc",
+    "src/base/maths/box.cc",
+    "src/base/maths/math_archive.cc",
+    "src/base/maths/simd_math.cc",
+    "src/base/maths/simd_math_archive.cc",
+    "src/base/maths/soa_math_archive.cc",
     // animation runtime — the sampling pipeline
-    "libs/ozz/src/animation/runtime/animation.cc",
-    "libs/ozz/src/animation/runtime/skeleton.cc",
-    "libs/ozz/src/animation/runtime/sampling_job.cc",
-    "libs/ozz/src/animation/runtime/local_to_model_job.cc",
-    "libs/ozz/src/animation/runtime/blending_job.cc",
+    "src/animation/runtime/animation.cc",
+    "src/animation/runtime/skeleton.cc",
+    "src/animation/runtime/sampling_job.cc",
+    "src/animation/runtime/local_to_model_job.cc",
+    "src/animation/runtime/blending_job.cc",
     // animation runtime — user tracks and edge triggering. track.cc is also
     // what TrackBuilder in the offline sources below builds INTO, and
     // skeleton_utils.cc is what the animation optimizer and the motion
     // extractor walk hierarchies with; one entry each covers both uses.
-    "libs/ozz/src/animation/runtime/track.cc",
-    "libs/ozz/src/animation/runtime/track_sampling_job.cc",
-    "libs/ozz/src/animation/runtime/track_triggering_job.cc",
-    "libs/ozz/src/animation/runtime/skeleton_utils.cc",
-    "libs/ozz/src/animation/runtime/animation_utils.cc",
-    "libs/ozz/src/animation/runtime/motion_blending_job.cc",
-    "libs/ozz/src/animation/runtime/ik_two_bone_job.cc",
-    "libs/ozz/src/animation/runtime/ik_aim_job.cc",
+    "src/animation/runtime/track.cc",
+    "src/animation/runtime/track_sampling_job.cc",
+    "src/animation/runtime/track_triggering_job.cc",
+    "src/animation/runtime/skeleton_utils.cc",
+    "src/animation/runtime/animation_utils.cc",
+    "src/animation/runtime/motion_blending_job.cc",
+    "src/animation/runtime/ik_two_bone_job.cc",
+    "src/animation/runtime/ik_aim_job.cc",
     // geometry — matrix-palette skinning
-    "libs/ozz/src/geometry/runtime/skinning_job.cc",
+    "src/geometry/runtime/skinning_job.cc",
 };
 
 /// ozz's offline pipeline: the builders that turn raw keyframe data into
 /// runtime objects, the processors that reshape it on the way, and the
 /// archive traits that let a cook stage hand its raw output to the next one.
 const ozz_offline_sources = [_][]const u8{
-    "libs/ozz/src/animation/offline/raw_skeleton.cc",
-    "libs/ozz/src/animation/offline/raw_animation.cc",
-    "libs/ozz/src/animation/offline/raw_animation_utils.cc",
+    "src/animation/offline/raw_skeleton.cc",
+    "src/animation/offline/raw_animation.cc",
+    "src/animation/offline/raw_animation_utils.cc",
     // The offline types' archive traits. Separate translation units in ozz,
     // and separate here for the same reason they are there: without them a
     // raw skeleton or clip has no Save/Load at all, which is what left the
     // offline half of the pipeline unable to persist anything between cook
     // stages.
-    "libs/ozz/src/animation/offline/raw_skeleton_archive.cc",
-    "libs/ozz/src/animation/offline/raw_animation_archive.cc",
-    "libs/ozz/src/animation/offline/skeleton_builder.cc",
-    "libs/ozz/src/animation/offline/animation_builder.cc",
+    "src/animation/offline/raw_skeleton_archive.cc",
+    "src/animation/offline/raw_animation_archive.cc",
+    "src/animation/offline/skeleton_builder.cc",
+    "src/animation/offline/animation_builder.cc",
     // animation processing: key-frame reduction, additive deltas, root-motion
     // extraction.
-    "libs/ozz/src/animation/offline/animation_optimizer.cc",
-    "libs/ozz/src/animation/offline/additive_animation_builder.cc",
-    "libs/ozz/src/animation/offline/motion_extractor.cc",
+    "src/animation/offline/animation_optimizer.cc",
+    "src/animation/offline/additive_animation_builder.cc",
+    "src/animation/offline/motion_extractor.cc",
     // raw tracks: the five user-channel value types, their builder and their
     // optimizer. raw_track_utils is motion_extractor's dependency (it samples
     // the extracted rotation track while fixing up joint translations).
-    "libs/ozz/src/animation/offline/raw_track.cc",
-    "libs/ozz/src/animation/offline/raw_track_utils.cc",
-    "libs/ozz/src/animation/offline/track_builder.cc",
-    "libs/ozz/src/animation/offline/track_optimizer.cc",
+    "src/animation/offline/raw_track.cc",
+    "src/animation/offline/raw_track_utils.cc",
+    "src/animation/offline/track_builder.cc",
+    "src/animation/offline/track_optimizer.cc",
 };
 
 /// ozz's command-line option parser. Kept out of ozz_runtime_sources above,
@@ -117,7 +118,7 @@ const ozz_offline_sources = [_][]const u8{
 /// default off) and writes to <iostream> in about twenty places, which no
 /// unconditionally-compiled zozz source does.
 const ozz_options_sources = [_][]const u8{
-    "libs/ozz/src/options/options.cc",
+    "src/options/options.cc",
 };
 
 /// The zozz C boundary. One translation unit per concern — deliberately not a
@@ -194,7 +195,7 @@ const Options = struct {
 };
 
 /// What a project that depends on zozz builds: the `zozz` C library (the
-/// vendored ozz plus the FFI layer in ffi/) and the `zozz` module over it.
+/// patched ozz plus the FFI layer in ffi/) and the `zozz` module over it.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -223,7 +224,10 @@ pub fn build(b: *std.Build) void {
             "target's (what a non-x86 host gets)") orelse false,
     };
 
-    const lib = library(b, target, optimize, options);
+    // The one ozz every translation unit, fixture and check here reads.
+    const ozz = patchedOzz(b);
+    b.addNamedLazyPath("ozz", ozz);
+    const lib = library(b, ozz, target, optimize, options);
 
     // Registered unconditionally: `std.Build.Dependency.artifact` scans the
     // dependency's install step, so an artifact not installed here is one
@@ -244,9 +248,18 @@ pub fn build(b: *std.Build) void {
     module.linkLibrary(lib);
 }
 
-/// The C library: the vendored ozz runtime and offline pipeline, plus the
-/// zozz FFI layer, with the public headers installed beside it.
-fn library(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, options: Options) *std.Build.Step.Compile {
+/// ozz's headers and sources at the pinned commit with patches/ozz applied.
+/// Only those are copied: most of upstream's repository is its samples' media.
+fn patchedOzz(b: *std.Build) std.Build.LazyPath {
+    const upstream = b.dependency("ozz", .{});
+    const sources = b.addWriteFiles();
+    for ([_][]const u8{ "include", "src" }) |name| _ = sources.addCopyDirectory(upstream.path(name), name, .{ .include_extensions = &.{ ".h", ".hpp", ".cc" } });
+    return retrofit.patched(b, sources.getDirectory(), b.path("patches/ozz"));
+}
+
+/// The C library: the ozz runtime and offline pipeline, plus the zozz FFI
+/// layer, with the public headers installed beside it.
+fn library(b: *std.Build, ozz: std.Build.LazyPath, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, options: Options) *std.Build.Step.Compile {
     const lib = b.addLibrary(.{
         .name = "zozz",
         .linkage = if (options.shared) .dynamic else .static,
@@ -254,10 +267,10 @@ fn library(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.O
     });
     if (target.result.abi != .msvc) lib.root_module.link_libcpp = true;
 
-    lib.root_module.addIncludePath(b.path("libs/ozz/include"));
+    lib.root_module.addIncludePath(ozz.path(b, "include"));
     // ozz's own translation units include implementation-private headers
     // relative to its src root (e.g. "animation/runtime/animation_keyframe.h").
-    lib.root_module.addIncludePath(b.path("libs/ozz/src"));
+    lib.root_module.addIncludePath(ozz.path(b, "src"));
     lib.root_module.addIncludePath(b.path("ffi"));
     if (options.shared and target.result.abi == .msvc) {
         lib.root_module.addCMacro("ZOZZ_SHARED", "");
@@ -266,8 +279,8 @@ fn library(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.O
 
     const own_flags = cxxFlags(b, target, options, false);
     const ozz_flags = cxxFlags(b, target, options, true);
-    lib.root_module.addCSourceFiles(.{ .files = &ozz_runtime_sources, .flags = ozz_flags });
-    lib.root_module.addCSourceFiles(.{ .files = &ozz_offline_sources, .flags = ozz_flags });
+    lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_runtime_sources, .flags = ozz_flags });
+    lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_offline_sources, .flags = ozz_flags });
     lib.root_module.addCSourceFiles(.{ .files = &zozz_ffi_sources, .flags = own_flags });
 
     // -Doptions / -Dgltf: see ozz_options_sources / zozz_gltf_backend_sources
@@ -276,7 +289,7 @@ fn library(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.O
     // compiled) between the real thing and a ZOZZ_RESULT_UNSUPPORTED stub.
     if (options.options) {
         lib.root_module.addCMacro("ZOZZ_WITH_OPTIONS", "");
-        lib.root_module.addCSourceFiles(.{ .files = &ozz_options_sources, .flags = ozz_flags });
+        lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_options_sources, .flags = ozz_flags });
     }
     if (options.gltf) {
         lib.root_module.addCMacro("ZOZZ_WITH_GLTF", "");
@@ -310,10 +323,10 @@ fn library(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.O
 /// ReleaseSmall, and only an -UNDEBUG after its own flags keeps the asserts
 /// there when they are asked for.
 ///
-/// A translation unit whose arithmetic is ozz's (the vendored sources, and
+/// A translation unit whose arithmetic is ozz's (its own sources, and
 /// tests/mathref.cpp, which dispatches into ozz's inline maths) loses three
 /// UBSan check classes, each answering one upstream site no local change can
-/// reach, since the vendored tree stays pristine; zozz's own ffi keeps all of
+/// reach, since a patch only closes a defect; zozz's own ffi keeps all of
 /// them. docs/design.md has an entry for each:
 ///
 ///   nonnull-attribute: upstream serialisation memcpy's a null source when an
@@ -366,6 +379,7 @@ pub fn dev(b: *std.Build, tools: type) void {
     const preflight = tools.preflight;
     const package = b.dependency("zozz", .{ .target = target, .optimize = optimize });
     const p = package.builder;
+    const ozz = package.namedLazyPath("ozz");
 
     const test_step = b.step("test", "Run the zozz tests");
     const check_step = b.step("check", "Compile the zozz tests, examples and build configurations without running them");
@@ -480,28 +494,13 @@ pub fn dev(b: *std.Build, tools: type) void {
     withAegis(p, coverage_check);
     const coverage = b.addRunArtifact(coverage_check);
     coverage.setCwd(p.path("."));
+    coverage.addDirectoryArg2(ozz, .{});
     coverage.addPassthruArgs();
     b.step("coverage", "Run ci/coverage.zig in the mode given after --").dependOn(&coverage.step);
     // The generated blocks of README.md, which the docs check
     // regenerates through these steps (ci/preflight.json).
     _ = tool(b, p, test_step, "measurements", "ci/measurements.zig", "Print README.md's numbers block, recomputed from the tree");
-    _ = tool(b, p, test_step, "archive-versions", "ci/archive_versions.zig", "Print README.md's archive-version table, read from the vendored tree");
-
-    // libs/ozz against upstream at the pinned commit, which the manifest
-    // fetches as a development dependency, with libs/patches applied.
-    const vendor = b.addExecutable(.{
-        .name = "zozz-vendor",
-        .root_module = b.createModule(.{ .root_source_file = p.path("ci/vendor.zig"), .target = b.graph.host, .optimize = .debug }),
-    });
-    withAegis(p, vendor);
-    const verify = b.addRunArtifact(vendor);
-    verify.addDirectoryArg2(p.path("libs/ozz"), .{});
-    verify.addDirectoryArg2(b.dependency("ozz", .{}).path("."), .{});
-    verify.addDirectoryArg2(p.path("libs/patches"), .{});
-    verify.addFileArg(p.path("build.zig.zon"));
-    verify.addFileArg(p.path("docs/design.md"));
-    verify.step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = vendor.root_module })).step);
-    b.step("check-vendor", "Prove libs/ozz is upstream at the pinned commit with libs/patches applied").dependOn(&verify.step);
+    _ = tool(b, p, test_step, "archive-versions", "ci/archive_versions.zig", "Print README.md's archive-version table, read from the patched ozz").addDirectoryArg2(ozz, .{});
 
     // Outside the gate, a rebuild per input: the mutation probes. Their own
     // tests run with the suite.
@@ -510,6 +509,7 @@ pub fn dev(b: *std.Build, tools: type) void {
     // The binder's first step (docs/design.md): the lines of an ozz class that
     // decide its binding.
     const recon = tool(b, p, test_step, "recon", "ci/recon.zig", "Print what decides the binding of an ozz class (`zig build recon -- <Class>`)");
+    recon.addDirectoryArg2(ozz, .{});
     recon.addPassthruArgs();
 
     preflight.addCi(b, p, .{
@@ -546,7 +546,7 @@ fn benchImports(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.l
         .link_libc = true,
     });
     if (target.result.abi != .msvc) baseline.link_libcpp = true;
-    baseline.addIncludePath(p.path("libs/ozz/include"));
+    baseline.addIncludePath(package.namedLazyPath("ozz").path(b, "include"));
     baseline.addCSourceFile(.{ .file = p.path("bench/baseline.cpp"), .flags = cxxFlags(b, target, defaults, false) });
     baseline.linkLibrary(package.artifact("zozz"));
     // Its poses, matrices and targets are the binding's types, ozz's layout.
@@ -636,8 +636,9 @@ fn fixtureLibrary(b: *std.Build, p: *std.Build, target: std.Build.ResolvedTarget
         .root_module = b.createModule(.{ .target = target, .optimize = optimize, .link_libc = true }),
     });
     if (target.result.abi != .msvc) fixture.root_module.link_libcpp = true;
-    fixture.root_module.addIncludePath(p.path("libs/ozz/include"));
-    fixture.root_module.addIncludePath(p.path("libs/ozz/src"));
+    const ozz = b.dependency("zozz", .{ .target = target, .optimize = optimize }).namedLazyPath("ozz");
+    fixture.root_module.addIncludePath(ozz.path(b, "include"));
+    fixture.root_module.addIncludePath(ozz.path(b, "src"));
     fixture.root_module.addIncludePath(p.path("ffi"));
     fixture.root_module.addIncludePath(p.path("tests"));
     fixture.root_module.addCSourceFile(.{ .file = p.path("tests/fixture.cpp"), .flags = cxxFlags(b, target, options, false) });

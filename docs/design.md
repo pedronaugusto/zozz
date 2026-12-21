@@ -8,17 +8,17 @@ boundary stands in front of, and how each claim the README makes is checked.
 ozz is C++, and C++ does not cross a linking boundary intact, so the package
 is three layers and a new capability lands in each.
 
-1. **`libs/ozz` is upstream with its listed patches, and nothing else.**
-   `zig build check-vendor` applies `libs/patches` to the pinned commit and
-   compares the result with `libs/ozz` both ways, failing on any other edit,
-   a file upstream does not have, or a patch that no longer applies. A patch
-   closes one class of defect at its cause, where no outer layer can reach
-   it ([Patches](#patches)); behaviour upstream lacks belongs in the next layer.
+1. **ozz is upstream at its pinned commit with `patches/ozz` applied.** The
+   build applies the series exactly, each hunk at the line it names, and
+   compiles the tree that gives, or stops naming the patch and the hunk. A
+   patch closes one class of defect at its cause, where no outer layer can
+   reach it ([Patches](#patches)); behaviour upstream lacks belongs in the
+   next layer.
 2. **`ffi/` is the C boundary.** One translation unit per concern
    (`zozz_sampling.cpp`, `zozz_archive.cpp`, …), each entry point `ZOZZ_API`
    and `zozz`-prefixed, declared in one header per concern that `ffi/zozz.h`
    gathers. A mirrored layout gets a `static_assert` in `ffi/zozz_abi.cpp`
-   against upstream's type, so a re-vendor that moves anything fails the
+   against upstream's type, so a new pin that moves anything fails the
    build. Validation lives here too: what upstream would trust is checked
    before upstream sees it, and each case is recorded under
    [Known upstream behaviour](#known-upstream-behaviour).
@@ -360,7 +360,7 @@ links cleanly and corrupts. Three checks close that, on three axes.
   different structs while looking identical. This entry point asks the
   linked translation unit what it laid out.
 - **`static_assert`s in `ffi/zozz_abi.cpp`: ozz against the C++.** They fail
-  the build if a vendored ozz upgrade changes a type this package casts to or
+  the build if a new ozz changes a type this package casts to or
   from: the SoA pose, the blending layer, the transform and matrix types.
 
 `src/abi_test.zig` guards the other two and cannot test itself: a refactor
@@ -382,7 +382,7 @@ host's ABI only.
 
 - **Source lists are explicit, never globs.** `ozz_runtime_sources`,
   `ozz_offline_sources` and the FFI source list name every file, so a
-  re-vendor cannot silently change what compiles.
+  new pin cannot silently change what compiles.
 - **No `-fno-access-control`.** The FFI layer uses only ozz's public API.
 - **The C sanitizer is opt-in.** `-Dsanitize_c=true` turns it on, and the
   gate runs a suite arm and the C smoke test that way. It stays off by
@@ -391,7 +391,7 @@ host's ABI only.
   forward `optimize` would get an `undefined symbol: __ubsan_handle_*` link
   failure naming nothing they can act on.
 - **Three sanitizer check classes are off for ozz's arithmetic only**: the
-  vendored translation units and `tests/mathref.cpp`, which dispatches into
+  ozz translation units and `tests/mathref.cpp`, which dispatches into
   ozz's inline maths and adds none of its own. `nonnull-attribute`,
   `signed-integer-overflow` and `shift-base`, each answering one upstream
   site under [Known upstream behaviour](#known-upstream-behaviour). zozz's own
@@ -408,10 +408,12 @@ host's ABI only.
   `build.zig.zon` and `ffi/zozz_core.h` disagree, and a test holds
   `zozzVersion()` to the same number.
 
-## The vendored upstream
+## The upstream
 
-`libs/ozz` is a pinned copy of upstream ozz-animation with the patches below
-applied, and nothing else.
+ozz-animation is a dependency pinned by hash in `build.zig.zon`. The build
+copies its `include/` and `src/`, and
+[retrofit](https://github.com/pedronaugusto/retrofit) applies the patches
+below to the copy, so what compiles is upstream plus exactly those patches.
 
 | | |
 |---|---|
@@ -419,7 +421,7 @@ applied, and nothing else.
 | Version | 0.17.0 |
 | Commit | `744eb9d99f606eda849acb0b1204f7a3dc20bca1` |
 | Date | 2026-08-01 |
-| License | MIT (`libs/ozz/LICENSE.md`) |
+| License | MIT (its `LICENSE.md`) |
 
 Upstream rather than a fork: engine-integrated forks of ozz exist, patched
 onto their host's containers and allocator and usable only inside that host.
@@ -429,44 +431,41 @@ integration; a patch is only ever a defect fix.
 
 ### Patches
 
-Vendored at upstream head, 0.17.0; nothing upstream fixes these as of
-2026-10-31. Each patch in `libs/patches` closes one class of defect at its
-cause, opens with what it changes and the evidence for it, keeps upstream's
-style and failure paths, and is written to be offered upstream as it stands.
-`ci/vendor.zig` lists them in the order they apply, and `check-vendor` fails
-when one stops applying or this list does not name it. A re-vendor that
-finds one fixed upstream drops it.
+Pinned at upstream head, 0.17.0; nothing upstream fixes these as of
+2026-10-31. `patches/ozz` is a `git format-patch` series, applied in the
+order of its numbers. Each patch closes one class of defect at its cause, says
+in its message what it changes and the evidence for it, keeps upstream's style
+and failure paths, and is written to be offered upstream as it stands.
 
 | Patch | Defect it closes |
 |---|---|
-| `ozz-archive-counts.patch` | Every `Load` sized allocations from counts read off the archive unchecked, and an unsupported version loaded as an empty object. `IArchive` gains a refusal record, the bytes left and a count check; every version and count is checked against ozz's own limits and the bytes left before anything is allocated, and `RawSkeleton` nesting is bounded. |
-| `ozz-checked-allocation.patch` | Every allocation ozz made was written through unchecked: `Skeleton`, `Animation` and `Track` `Allocate`, `ozz::New`, a suppressed log line's stream, `MemoryStream::Resize`. Each now reports the failure (a load leaves its object empty and marks the archive out of memory, a builder returns null). `StdAllocator`, behind every standard container, aborts instead, since a container has no failure path. |
-| `ozz-archive-invariants.patch` | `Load` trusted what an archive held once its counts fit, and the jobs read past a buffer on what ozz's builders never produce: a name with no terminator, a parent that is not an earlier joint, a track's first ratio past 0, animation keys naming no timepoint, previous-key chains that break, iframes holding other keys or an interval seeking past the last. Each `Load` refuses those through the record, and a refused `Load` leaves its object empty: `Deallocate` clears every span over the block it frees. |
-| `ozz-gv4-padding.patch` | `DecodeGV4` loads four bytes per value, up to three past an iframe's entries, and `Animation::Allocate` relied on the name after them to cover that: an unnamed clip seeking its last iframe read past its block. Three bytes now follow everything a block with iframe entries holds. |
-| `ozz-arrays-of-none.patch` | An `Extern` that saves or loads an array of structs takes the address of its first element's members, and an array of none is often an empty span, whose data is null: a member access through null for an animation of no tracks, which ozz's builder makes from a raw one, or a track of no keys of any value type but float. `internal::Array`, through which every array reaches its `Extern`, calls none for an array of none. |
-| `ozz-raw-track-interpolation.patch` | A raw track keyframe's interpolation is one byte in the archive, and `Load` cast any byte to `RawTrackInterpolation::Value`, which holds only `kStep` and `kLinear`: undefined to read back, and `TrackBuilder` reads it. A mode past `kLinear` is refused through the record. |
-| `ozz-rest-pose-rotations.patch` | `LocalToModelJob` asserts every lane of a pose it converts holds a unit rotation, padding lanes included, and `Skeleton::Load` took whatever rest pose an archive held: an archive aborted the host at the job. A rest pose block whose rotations are not unit by the job's own estimate is refused through the record. |
-| `ozz-raw-skeleton-rotations.patch` | `SkeletonBuilder` normalizes each raw joint's rotation into the rest pose, falling back to identity for one of no length, and `RawSkeleton::Validate` checked only the joint count: a rotation that is not a number, or squares past a float, built into a rest pose the job's assert aborts on. `Validate` is false for a joint whose rotation, normalized as the builder normalizes it, is not unit. |
-| `ozz-raw-validation-nan.patch` | `RawAnimation::Validate` and `RawTrack::Validate` refused a key time or ratio below 0 or past the end, and both comparisons are false for a NaN: a NaN validated, and the animation builder aborted on its assert that each time is in range, or with asserts off built the NaN into the clip. Each test requires the value inside its range, which a NaN never is; the duration's too. |
+| `0001` | Every `Load` sized allocations from counts read off the archive unchecked, and an unsupported version loaded as an empty object. `IArchive` gains a refusal record, the bytes left and a count check; every version and count is checked against ozz's own limits and the bytes left before anything is allocated, and `RawSkeleton` nesting is bounded. |
+| `0002` | Every allocation ozz made was written through unchecked: `Skeleton`, `Animation` and `Track` `Allocate`, `ozz::New`, a suppressed log line's stream, `MemoryStream::Resize`. Each now reports the failure (a load leaves its object empty and marks the archive out of memory, a builder returns null). `StdAllocator`, behind every standard container, aborts instead, since a container has no failure path. |
+| `0003` | `Load` trusted what an archive held once its counts fit, and the jobs read past a buffer on what ozz's builders never produce: a name with no terminator, a parent that is not an earlier joint, a track's first ratio past 0, animation keys naming no timepoint, previous-key chains that break, iframes holding other keys or an interval seeking past the last. Each `Load` refuses those through the record, and a refused `Load` leaves its object empty: `Deallocate` clears every span over the block it frees. |
+| `0004` | `DecodeGV4` loads four bytes per value, up to three past an iframe's entries, and `Animation::Allocate` relied on the name after them to cover that: an unnamed clip seeking its last iframe read past its block. Three bytes now follow everything a block with iframe entries holds. |
+| `0005` | An `Extern` that saves or loads an array of structs takes the address of its first element's members, and an array of none is often an empty span, whose data is null: a member access through null for an animation of no tracks, which ozz's builder makes from a raw one, or a track of no keys of any value type but float. `internal::Array`, through which every array reaches its `Extern`, calls none for an array of none. |
+| `0006` | A raw track keyframe's interpolation is one byte in the archive, and `Load` cast any byte to `RawTrackInterpolation::Value`, which holds only `kStep` and `kLinear`: undefined to read back, and `TrackBuilder` reads it. A mode past `kLinear` is refused through the record. |
+| `0007` | `LocalToModelJob` asserts every lane of a pose it converts holds a unit rotation, padding lanes included, and `Skeleton::Load` took whatever rest pose an archive held: an archive aborted the host at the job. A rest pose block whose rotations are not unit by the job's own estimate is refused through the record. |
+| `0008` | `SkeletonBuilder` normalizes each raw joint's rotation into the rest pose, falling back to identity for one of no length, and `RawSkeleton::Validate` checked only the joint count: a rotation that is not a number, or squares past a float, built into a rest pose the job's assert aborts on. `Validate` is false for a joint whose rotation, normalized as the builder normalizes it, is not unit. |
+| `0009` | `RawAnimation::Validate` and `RawTrack::Validate` refused a key time or ratio below 0 or past the end, and both comparisons are false for a NaN: a NaN validated, and the animation builder aborted on its assert that each time is in range, or with asserts off built the NaN into the clip. Each test requires the value inside its range, which a NaN never is; the duration's too. |
 
-### What was taken, and what was left behind
+### What is compiled, and what is not
 
-Taken: `include/`, `src/`, `LICENSE.md`, `AUTHORS.md`, `CHANGES.md`.
+`build.zig` lists every source of `src/` it compiles. The rest is not built:
 
-| Excluded | Reason |
+| Not built | Reason |
 |---|---|
-| `media/` | Sample assets of unclear per-asset provenance; the tests build their own fixtures. |
-| `samples/`, `howtos/`, `test/` | Upstream's demos and GTest suite. |
-| `extern/` | glfw, gtest and jsoncpp, needed only by the above. |
+| `samples/`, `howtos/`, `test/`, `media/` | Upstream's demos, their assets and its GTest suite; the tests here build their own fixtures. |
+| `extern/` | glfw, gtest and jsoncpp, needed only by the above and by the importer's command line. |
 | `src/animation/offline/fbx` | Needs the proprietary Autodesk FBX SDK. |
 | `CMakeLists.txt` (all) | Superseded by `build.zig`. |
 
-`src/animation/offline/gltf` was kept. `gltf2ozz.cc` reads glTF through
-`tiny_gltf.h` and `json.hpp`, both header-only and vendored inside ozz, but it
+`src/animation/offline/gltf` is. `gltf2ozz.cc` reads glTF through
+`tiny_gltf.h` and `json.hpp`, both header-only and inside ozz, but it
 is a subclass of `OzzImporter` (`include/ozz/animation/offline/tools/import2ozz.h`),
 and that framework is configured through jsoncpp
 (`src/animation/offline/tools/import2ozz_skel.cc` includes `<json/json.h>`),
-which is in the excluded `extern/`. So `gltf2ozz.cc`'s `main` and the command
+which is in `extern/`. So `gltf2ozz.cc`'s `main` and the command
 line driver behind it do not build here, and `Importer.run` reports
 `error.Unsupported`. The importer underneath does build: `GltfImporter` needs
 no jsoncpp, so `-Dgltf` compiles it as a `ZozzImporter`
@@ -478,40 +477,36 @@ unimported.
 ### Archive versions
 
 ozz versions its archives per type and refuses what it does not recognise;
-the README's table is generated from the vendored tree. Upstream logs a
+the README's table is generated from the patched tree. Upstream logs a
 version mismatch and leaves the object empty rather than failing the load,
 so a version-6 clip presents as a zero-duration animation and a skeleton as
-an empty one. `ozz-archive-counts.patch` refuses it through the record
+an empty one. `0001` refuses it through the record
 instead, naming the version found and the one expected.
 
 ### Known upstream behaviour
 
-Recorded so a re-vendor can check whether any of it has been fixed, and so
+Recorded so a new pin can check whether any of it has been fixed, and so
 each check here is not mistaken for arbitrary defensiveness.
 
 | Upstream | What zozz does |
 |---|---|
 | `IArchive::operator>>` reads a primitive and only asserts the size (`include/ozz/base/io/archive.h`); under `NDEBUG` a short read leaves stack garbage. The tag check is an assert too. | Every archive, files included, is parsed through `ConstMemoryStream`, which never reads short and latches a truncation flag; a tag test runs first. |
-| Every `Load` sizes allocations from counts it reads, and an unsupported version logs and returns an empty object; the caller sees no failure. | Patched at the cause: `ozz-archive-counts.patch`. `ffi/` still validates after load: `duration() > 0`, joint counts in range. |
-| `ozz::New` is `new (allocator->Allocate(...)) T(...)`: a failed allocation is a placement-new at address zero. | Patched at the cause for ozz's own callers (`ozz-checked-allocation.patch`); `ffi/` allocates through its own checked `zozz::New` (`ffi/zozz_internal.h`). |
-| `MemoryStream::Write` (`src/base/io/stream.cc:160`) calls `memcpy` without a size check, and an empty `ozz::vector` hands it a null source, which `memcpy` declares nonnull even for size 0. Every short clip's empty `iframe_entries` reaches it on save; found by a sanitized CI arm (run `32667186311`). | The vendored units compile with `-fno-sanitize=nonnull-attribute`, rather than excusing the affected tests from the sanitizer, which would unsanitize the normal path. |
+| Every `Load` sizes allocations from counts it reads, and an unsupported version logs and returns an empty object; the caller sees no failure. | Patched at the cause: `0001`. `ffi/` still validates after load: `duration() > 0`, joint counts in range. |
+| `ozz::New` is `new (allocator->Allocate(...)) T(...)`: a failed allocation is a placement-new at address zero. | Patched at the cause for ozz's own callers (`0002`); `ffi/` allocates through its own checked `zozz::New` (`ffi/zozz_internal.h`). |
+| `MemoryStream::Write` (`src/base/io/stream.cc:160`) calls `memcpy` without a size check, and an empty `ozz::vector` hands it a null source, which `memcpy` declares nonnull even for size 0. Every short clip's empty `iframe_entries` reaches it on save; found by a sanitized CI arm (run `32667186311`). | ozz's units compile with `-fno-sanitize=nonnull-attribute`, rather than excusing the affected tests from the sanitizer, which would unsanitize the normal path. |
 | With a zero keyframe count, `Animation::Load` forms `_keys->values` through a null pointer (`src/animation/runtime/animation.cc:214`); the loop around it runs zero times. | Not worked around: only malformed input reaches it, and zozz refuses that input. The truncated-archive test skips under `-Dsanitize_c=true`. |
 | `IKTwoBoneJob::Run` returns identity at `weight <= 0`; `IKAimJob::Run` has no such branch and returns `NormalizeEst4(Lerp(identity, q, weight))` (`src/animation/runtime/ik_aim_job.cc`). On the SSE backend `NormalizeEst4` is `_mm_rsqrt_ps`, an estimate: `rsqrt(1.0)` is `0.999755859375`, identity only to `kNormalizationToleranceEstSq` (`2e-3`). | Not worked around: it is the precision ozz documents for its `Est` family. Recorded because it looks like a binding defect from outside, and it depends on the backend. |
-| The reference backend's `OZZ_RCP_EST` (`include/ozz/base/maths/internal/simd_math_ref-inl.h:57`) seeds a reciprocal with `(0x3f800000 * 2) - uf.i` over the input's bit pattern; a negative input passes `INT_MAX`. `ShiftL` (`:1493`) left-shifts each `int` lane, and a comparison mask is negative. Both are the routine itself, and the SSE backend lowers the same calls to instructions with no such rule. `RcpEst` and `RSqrtEst` are called from the blending, sampling and both IK jobs. | The vendored units and `tests/mathref.cpp` compile with `-fno-sanitize=signed-integer-overflow` and `-fno-sanitize=shift-base`. Reproducible on any host with `-Dsimd_ref=true`. |
+| The reference backend's `OZZ_RCP_EST` (`include/ozz/base/maths/internal/simd_math_ref-inl.h:57`) seeds a reciprocal with `(0x3f800000 * 2) - uf.i` over the input's bit pattern; a negative input passes `INT_MAX`. `ShiftL` (`:1493`) left-shifts each `int` lane, and a comparison mask is negative. Both are the routine itself, and the SSE backend lowers the same calls to instructions with no such rule. `RcpEst` and `RSqrtEst` are called from the blending, sampling and both IK jobs. | ozz's units and `tests/mathref.cpp` compile with `-fno-sanitize=signed-integer-overflow` and `-fno-sanitize=shift-base`. Reproducible on any host with `-Dsimd_ref=true`. |
 | ozz ships two SIMD backends, `ref` (scalar) and `sse`, and no NEON one (`include/ozz/base/maths/internal/`). A non-x86 build runs the scalar kernels, where `NormalizeEst4` is an exact `1/sqrt` and the weight-0 aim above returns exactly 1.0. | `-Dsimd_ref` compiles the scalar backend on any host, and the gate runs a suite arm with it. A number measured on one architecture is not a number for the other, for precision or speed. |
 
-### Re-vendoring
+### Moving the pin
 
-`zig build check-vendor` fetches the pinned commit, applies `libs/patches`
-and diffs the result against `libs/`, and runs in the gate. Run it after each
-step.
-
-1. Clone upstream at the new tag; copy `include/` and `src/` over
-   `libs/ozz/`, applying the exclusions above, then each patch in order
-   (`git apply`). A patch that no longer applies is rebased onto the new
-   tree, or dropped if upstream now fixes its defect.
-2. Update the table at the top of this section, the `ozz` pin in
-   `build.zig.zon` and `zozzOzzVersion()` in `ffi/zozz_core.cpp`.
+1. Pin the new tag as `ozz` in `build.zig.zon`, and rebase the series onto it:
+   `git am` it in a checkout of upstream, resolve, and write it again with
+   `git format-patch --zero-commit --no-signature`. Drop a patch upstream now
+   makes unnecessary. A series that no longer applies fails the build.
+2. Update the table at the top of this section and `zozzOzzVersion()` in
+   `ffi/zozz_core.cpp`.
 3. `bay test`. The docs check fails until the README's archive-version
    table is regenerated (`zig build archive-versions`); the
    `static_assert`s in `ffi/zozz_abi.cpp` fail if a type zozz casts to or
@@ -535,7 +530,7 @@ the asserts-flipped sanitized library are built.
 
 Assets are built at test time through ozz's own offline builders and
 serialised in memory (`tests/fixture.cpp`), so the suite is version-matched to
-the vendored runtime and ships no third-party clips. `-Dskeleton_path=` and
+the pinned runtime and ships no third-party clips. `-Dskeleton_path=` and
 `-Danimation_path=` add a real asset on disk, held to unit-length
 quaternions, finite transforms, parent-precedes-child joint ordering, root
 joints whose model matrix matches their local translation, a clip that
@@ -593,8 +588,7 @@ each with its date, the machine and the medians of several runs, and
 
 These are the rules that fail a build.
 
-- **`libs/ozz` is edited only by a patch in `libs/patches`.** `zig build
-  check-vendor` applies them to the pinned commit and compares. Work around
+- **ozz is changed only by a patch in `patches/ozz`.** Work around
   upstream in `ffi/` where that reaches the defect, and record the reason
   under [Known upstream behaviour](#known-upstream-behaviour); patch it, one
   patch per class of defect, only where nothing outside can.

@@ -2,7 +2,7 @@
 //! to stay bit-identical with what ozz's own animation loader reads, which is
 //! what a host needs to interpret the `iframe_entries` buffer
 //! `zozzAnimationKeyframeIframeEntries` hands back. See
-//! `libs/ozz/include/ozz/base/encode/group_varint.h` for the format itself.
+//! `ozz/base/encode/group_varint.h` for the format itself.
 
 const c = @import("c.zig");
 const err = @import("error.zig");

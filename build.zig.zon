@@ -7,7 +7,7 @@
         "build.zig",
         "build.zig.zon",
         "ffi",
-        "libs",
+        "patches",
         "src",
         "LICENSE",
         "README.md",
@@ -22,12 +22,16 @@
             .url = "git+https://github.com/pedronaugusto/shakedown?ref=v0.8.1#cb845fd9aac60d062dda8678d95c7cb4a6992484",
             .hash = "shakedown-0.8.1-BR8U41mwHQC6oV4qjnBXnYkB3JY0hXaB0hKNI6G2yL6C",
         },
+    },
+    .dependencies = .{
+        .retrofit = .{
+            .url = "git+https://github.com/pedronaugusto/retrofit?ref=v0.1.1#3424583b866bddae13577437c7a5ed054b69444b",
+            .hash = "retrofit-0.1.1-5ZQtkT35AADoLBeZbCoxY6Id--88yEM10tFlQEvKb-8G",
+        },
         .ozz = .{
             .url = "git+https://github.com/guillaumeblanc/ozz-animation?ref=0.17.0#744eb9d99f606eda849acb0b1204f7a3dc20bca1",
             .hash = "N-V-__8AANxHtQesN2gRnIwiaqXbT6QakHUubU9mnk-vG-cW",
         },
-    },
-    .dependencies = .{
         .aegis = .{
             .url = "git+https://github.com/pedronaugusto/aegis?ref=v0.5.1#1114a8af2ebaa48bee6aa21ba89f077ed6ea65a0",
             .hash = "aegis-0.5.1-rsxourZqDgA5PtZgqxWGXDk3Pi5lhNR_x5RuATjKxETM",

@@ -5,13 +5,13 @@
 //! private member, an enum that cannot be mirrored. This prints those lines
 //! from the header and its `.cc`, each with its line number, so the reading
 //! is a page instead of a file. A lead generator, not an oracle: it cannot
-//! find a precondition nobody wrote down. Run from the repository root.
+//! find a precondition nobody wrote down. The build gives it the patched ozz
+//! tree as its first argument.
 const std = @import("std");
 const aegis = @import("aegis");
 const Io = std.Io;
 
-const ozz = "libs/ozz";
-const include = ozz ++ "/include/ozz";
+const include = "include/ozz";
 /// The largest file read.
 const max_file_bytes = 1 << 22;
 /// Lines shown per section before the rest is summarised.
@@ -30,21 +30,22 @@ pub fn main(init: std.process.Init) !u8 {
     var buffer: [4096]u8 = undefined;
     var stdout = Io.File.stdout().writer(io, &buffer);
     const out = &stdout.interface;
-    if (args.len != 2) {
+    if (args.len != 3) {
         try out.writeAll("usage: zig build recon -- <Class | path to an ozz header>\n");
         try out.flush();
         return 2;
     }
-    const cwd = Io.Dir.cwd();
-    const located = try locate(a, io, cwd, args[1]) orelse {
-        try out.print("no header in {s} defines `{s}`; try a path, or check the spelling\n", .{ include, args[1] });
+    var ozz = try Io.Dir.cwd().openDir(io, args[1], .{});
+    defer ozz.close(io);
+    const located = try locate(a, io, ozz, args[2]) orelse {
+        try out.print("no header in {s} defines `{s}`; try a path, or check the spelling\n", .{ include, args[2] });
         try out.flush();
         return 1;
     };
-    const header = try aegis.own.readFile(io, cwd, located.header, a, .fromRaw(max_file_bytes));
+    const header = try aegis.own.readFile(io, ozz, located.header, a, .fromRaw(max_file_bytes));
     // ozz keeps implementations under src/, not beside the header, as .cc.
     const source_path = try sourceOf(a, located.header);
-    const source: ?[]const u8 = aegis.own.readFile(io, cwd, source_path, a, .fromRaw(max_file_bytes)) catch |err| switch (err) {
+    const source: ?[]const u8 = aegis.own.readFile(io, ozz, source_path, a, .fromRaw(max_file_bytes)) catch |err| switch (err) {
         error.FileNotFound => null,
         else => |e| return e,
     };
@@ -109,10 +110,11 @@ pub fn main(init: std.process.Init) !u8 {
 
 const Located = struct { header: []const u8, name: []const u8 };
 
-/// The header `argument` names: a path under libs/ozz or from the root, a
+/// The header `argument` names: a path in ozz's tree or under its
+/// include/ozz, a
 /// header named after the class, or the header that defines the class.
 fn locate(a: std.mem.Allocator, io: Io, root: Io.Dir, argument: []const u8) !?Located {
-    for ([_][]const u8{ try a.print("{s}/{s}", .{ ozz, argument }), argument }) |path| {
+    for ([_][]const u8{ argument, try a.print("{s}/{s}", .{ include, argument }) }) |path| {
         if (std.mem.endsWith(u8, path, ".h") and exists(io, root, path)) return .{ .header = path, .name = std.Io.Dir.path.stem(path) };
     }
     var dir = try root.openDir(io, include, .{ .iterate = true });
@@ -139,12 +141,10 @@ fn exists(io: Io, root: Io.Dir, path: []const u8) bool {
     return true;
 }
 
-/// libs/ozz/include/ozz/x/y.h → libs/ozz/src/x/y.cc.
+/// include/ozz/x/y.h → src/x/y.cc.
 fn sourceOf(a: std.mem.Allocator, header: []const u8) ![]const u8 {
-    const marker = "/include/ozz/";
-    const at = std.mem.find(u8, header, marker) orelse return a.dupe(u8, header);
-    const stem = header[at + marker.len .. header.len - ".h".len];
-    return a.print("{s}/src/{s}.cc", .{ header[0..at], stem });
+    if (!std.mem.startsWith(u8, header, include ++ "/")) return a.dupe(u8, header);
+    return a.print("src/{s}.cc", .{header[include.len + 1 .. header.len - ".h".len]});
 }
 
 const Line = struct { number: usize, text: []const u8 };
@@ -323,7 +323,7 @@ test "a pure virtual is abstract, a default initialiser is not" {
 test "the source of a header is its .cc under src/" {
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
-    try std.testing.expectEqualStrings("libs/ozz/src/animation/runtime/skeleton.cc", try sourceOf(arena.allocator(), "libs/ozz/include/ozz/animation/runtime/skeleton.h"));
+    try std.testing.expectEqualStrings("src/animation/runtime/skeleton.cc", try sourceOf(arena.allocator(), "include/ozz/animation/runtime/skeleton.h"));
 }
 
 test "the line classifiers" {

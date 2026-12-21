@@ -1,5 +1,5 @@
 //! Hand-made `.ozz` archives, each the smallest input that reaches one of
-//! the defects libs/patches closes: built byte by byte here so a regression
+//! the defects patches/ozz closes: built byte by byte here so a regression
 //! reproduces without the fuzzer, and so each says in code which field is
 //! wrong. The layout is ozz's: an endianness byte, the type's tag with its
 //! NUL, a u32 version, then the fields Save writes, native byte order.

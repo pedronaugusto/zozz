@@ -15,7 +15,7 @@
   },
   "shipped": {
     "ffi": "the C boundary: the library compiles its translation units, and the installed headers are ffi/*.h",
-    "libs": "the vendored ozz-animation, which the library compiles"
+    "patches": "the defect fixes the build applies to ozz-animation before it compiles it"
   },
   "docs": {
     "zig build docs -- usage": {
@@ -30,6 +30,7 @@
       "command": ["zig", "build", "archive-versions"]
     }
   },
+  "binary": ["patches/**/*.patch"],
   "extra_checks": [
     ["zig", "build", "check-consumer"],
     ["zig", "build", "check-coverage"],
@@ -37,8 +38,7 @@
     ["zig", "build", "check-comments"],
     ["zig", "build", "check-ignored"],
     ["zig", "build", "check-mathref"],
-    ["zig", "build", "check-numbers"],
-    ["zig", "build", "check-vendor"]
+    ["zig", "build", "check-numbers"]
   ],
   "glint_paths": ["src", "examples", "ci", "build.zig"]
 ,

@@ -17,10 +17,13 @@ const Io = std.Io;
 const mem = std.mem;
 const Allocator = mem.Allocator;
 
-/// The vendored ozz headers.
-const ozz = "libs/ozz/include/ozz";
-/// The vendored ozz sources, which build.zig's source list is read against.
-const ozz_src = "libs/ozz/src";
+/// The ozz headers.
+/// Where the names of ozz's patched tree start here: the build gives the
+/// program its directory.
+const ozz_root = "ozz/";
+const ozz = ozz_root ++ "include/ozz";
+/// The ozz sources, which build.zig's source list is read against.
+const ozz_src = ozz_root ++ "src";
 /// The record: AREA<TAB>NAME<TAB>VERDICT<TAB>EVIDENCE, one file per area group.
 const record_dir = "ci/coverage";
 /// C entry points no Zig wrapper calls, each with its reason.
@@ -34,7 +37,7 @@ const max_listed = 60;
 
 /// Every directory ozz has, as `NAME:DEPTH` where the walk stops at DEPTH
 /// because the subdirectories are areas of their own. A directory under
-/// libs/ozz/include/ozz this list does not claim fails the gate: it is a
+/// ozz/include/ozz this list does not claim fails the gate: it is a
 /// place a capability can hide where nothing here would look.
 const area_specs = [_][]const u8{
     ".:1",        "base:1",           "base/containers", "base/encode",       "base/io",
@@ -82,7 +85,10 @@ pub fn main(init: std.process.Init) !u8 {
     var stdout = Io.File.stdout().writer(io, &out_buffer);
     var stderr = Io.File.stderr().writer(io, &err_buffer);
     var r: Report = .{ .out = &stdout.interface, .err = &stderr.interface };
-    const code = try run(.{ .io = io, .dir = Io.Dir.cwd(), .a = a }, &r, args);
+    if (args.len < 2) return error.NoOzzTree;
+    var tree = try Io.Dir.cwd().openDir(io, args[1], .{});
+    defer tree.close(io);
+    const code = try run(.{ .io = io, .dir = Io.Dir.cwd(), .ozz = tree, .a = a }, &r, args[1..]);
     try stdout.interface.flush();
     try stderr.interface.flush();
     return code;
@@ -140,15 +146,28 @@ const Report = struct {
 /// One entry of a directory walk.
 const Entry = struct { path: []const u8, kind: Io.File.Kind };
 
-/// The repository the gate reads, rooted at `dir`.
+/// The repository the gate reads, rooted at `dir`, with ozz's patched tree
+/// at `ozz_root` in it.
 const Tree = struct {
     io: Io,
     dir: Io.Dir,
+    /// The directory `ozz_root` stands for; null reads it in `dir`.
+    ozz: ?Io.Dir = null,
     a: Allocator,
+
+    const Place = struct { dir: Io.Dir, path: []const u8 };
+
+    /// Where `path` of the tree is on disk.
+    fn place(t: Tree, path: []const u8) Place {
+        const tree = t.ozz orelse return .{ .dir = t.dir, .path = path };
+        if (!mem.startsWith(u8, path, ozz_root)) return .{ .dir = t.dir, .path = path };
+        return .{ .dir = tree, .path = path[ozz_root.len..] };
+    }
 
     /// A file's contents, or null when there is no such file.
     fn read(t: Tree, path: []const u8) !?[]const u8 {
-        return aegis.own.readFile(t.io, t.dir, path, t.a, .fromRaw(max_file_bytes)) catch |err| switch (err) {
+        const at = t.place(path);
+        return aegis.own.readFile(t.io, at.dir, at.path, t.a, .fromRaw(max_file_bytes)) catch |err| switch (err) {
             error.FileNotFound, error.IsDir => null,
             else => |e| e,
         };
@@ -156,7 +175,8 @@ const Tree = struct {
 
     /// What `path` is, or null when there is nothing there.
     fn kind(t: Tree, path: []const u8) !?Io.File.Kind {
-        const stat = t.dir.statFile(t.io, path, .{}) catch |err| switch (err) {
+        const at = t.place(path);
+        const stat = at.dir.statFile(t.io, at.path, .{}) catch |err| switch (err) {
             error.FileNotFound, error.NotDir => return null,
             else => |e| return e,
         };
@@ -166,7 +186,8 @@ const Tree = struct {
     /// The entries of directory `path`, names only, in byte order; empty when
     /// there is no directory.
     fn entries(t: Tree, path: []const u8) ![]const Entry {
-        var dir = t.dir.openDir(t.io, path, .{ .iterate = true }) catch |err| switch (err) {
+        const at = t.place(path);
+        var dir = at.dir.openDir(t.io, at.path, .{ .iterate = true }) catch |err| switch (err) {
             error.FileNotFound, error.NotDir => return &.{},
             else => |e| return e,
         };
@@ -951,7 +972,7 @@ fn classify(t: Tree, names: []const []const u8) ![]const Classified {
     return out.items;
 }
 
-/// Every header under libs/ozz/include/ozz, read, in walk order.
+/// Every header under ozz/include/ozz, read, in walk order.
 fn ozzHeaders(t: Tree) ![]const Named {
     var out: std.ArrayList(Named) = .empty;
     for (try t.walk(ozz, max_depth)) |e| {
@@ -998,7 +1019,7 @@ fn unreachableNames(t: Tree, headers: []const Named, decls: []const []const u8) 
 }
 
 /// Why a header is unreachable: its own .cc is not compiled, no source
-/// directory was vendored for it, or its directory has sources and none of
+/// directory is there for it, or its directory has sources and none of
 /// them are compiled. Null when it is reachable.
 fn uncompiledReason(t: Tree, header: []const u8, compiled: *const std.StringHashMap(void)) !?[]const u8 {
     const rel = header[ozz.len + 1 ..];
@@ -1006,7 +1027,7 @@ fn uncompiledReason(t: Tree, header: []const u8, compiled: *const std.StringHash
     const dir = try t.a.print("{s}/{s}", .{ ozz_src, rel_dir });
     const cc = try t.a.print("{s}/{s}.cc", .{ ozz_src, rel[0 .. rel.len - 2] });
     if ((try t.kind(cc)) == .file and !compiled.contains(cc)) return cc;
-    if ((try t.kind(dir)) != .directory) return try t.a.print("no source directory vendored for {s}", .{rel_dir});
+    if ((try t.kind(dir)) != .directory) return try t.a.print("no source directory for {s}", .{rel_dir});
     var sources: usize = 0;
     for (try t.entries(dir)) |e| {
         if (!mem.endsWith(u8, e.path, ".cc")) continue;
@@ -1017,7 +1038,7 @@ fn uncompiledReason(t: Tree, header: []const u8, compiled: *const std.StringHash
     return null;
 }
 
-/// Every `"libs/ozz/src/....cc"` build.zig spells out, unquoted.
+/// Every `"src/....cc"` build.zig spells out, ozz's alone, as `ozz_src` paths.
 fn compiledSources(t: Tree) !std.StringHashMap(void) {
     var set: std.StringHashMap(void) = .init(t.a);
     const text = (try t.read("build.zig")) orelse "";
@@ -1026,7 +1047,7 @@ fn compiledSources(t: Tree) !std.StringHashMap(void) {
 }
 
 fn quotedSources(a: Allocator, text: []const u8) ![]const []const u8 {
-    const prefix = "\"" ++ ozz_src ++ "/";
+    const prefix = "\"src/";
     var out: std.ArrayList([]const u8) = .empty;
     var from: usize = 0;
     while (mem.findPos(u8, text, from, prefix)) |q| {
@@ -1035,7 +1056,7 @@ fn quotedSources(a: Allocator, text: []const u8) ![]const []const u8 {
         var e = k;
         while (e < text.len and (isWord(text[e]) or text[e] == '/' or text[e] == '.')) e += 1;
         if (e >= text.len or text[e] != '"' or e < k + 4 or !mem.endsWith(u8, text[k..e], ".cc")) continue;
-        try out.append(a, text[q + 1 .. e]);
+        try out.append(a, try a.print("{s}{s}", .{ ozz_root, text[q + 1 .. e] }));
         from = e + 1;
     }
     return out.items;
@@ -1100,8 +1121,8 @@ fn gate(t: Tree, r: *Report, list: bool) !u8 {
     return 0;
 }
 
-/// A directory under libs/ozz/include/ozz no area claims fails, so a
-/// re-vendor that adds one fails until the list catches up. A spec with no
+/// A directory under ozz/include/ozz no area claims fails, so a
+/// new pin that adds one fails until the list catches up. A spec with no
 /// depth limit claims its subdirectories too.
 fn checkClaimed(t: Tree, r: *Report) !void {
     var dirs: std.ArrayList([]const u8) = .empty;
@@ -1992,8 +2013,8 @@ test "upstream's internal markers: a namespace, a comment and a type" {
 test "build.zig's quoted ozz sources are the compiled ones" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
-    const text = "\"libs/ozz/src/a/b.cc\", \"libs/ozz/src/x.h\", \"libs/ozz/src/.cc\" \"libs/ozz/src/c d.cc\"\"libs/ozz/src/e.cc\"";
-    try testing.expectEqualStrings("libs/ozz/src/a/b.cc,libs/ozz/src/e.cc", try joined(arena.allocator(), try quotedSources(arena.allocator(), text)));
+    const text = "\"src/a/b.cc\", \"src/x.h\", \"src/.cc\" \"src/c d.cc\"\"src/e.cc\"";
+    try testing.expectEqualStrings("ozz/src/a/b.cc,ozz/src/e.cc", try joined(arena.allocator(), try quotedSources(arena.allocator(), text)));
 }
 
 test "ffi symbols, entry points and the zozz runs a Zig source mentions" {
@@ -2165,7 +2186,7 @@ test "an exclusion is computed from upstream's markers, access and the build" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
     try plant(tmp.dir, &.{
-        .{ "build.zig", "    \"libs/ozz/src/a/one.cc\",\n" },
+        .{ "build.zig", "    \"src/a/one.cc\",\n" },
         .{ ozz ++ "/a/one.h", "void Reach();\nvoid Both();\n// Internal x\nvoid Marked();\n" },
         .{ ozz_src ++ "/a/one.cc", "" },
         .{ ozz ++ "/a/two.h", "void Cold();\nvoid Both();\n" },
@@ -2183,11 +2204,11 @@ test "an exclusion is computed from upstream's markers, access and the build" {
     for (try classify(.{ .io = testing.io, .dir = tmp.dir, .a = a }, &names)) |c| try out.print(a, "{s} | {s}\n", .{ c.name, c.evidence orelse "OPEN" });
     try testing.expectEqualStrings(
         \\Both | OPEN
-        \\Cold | declared only by libs/ozz/src/a/two.cc, which this build does not compile
-        \\Deep | declared only under libs/ozz/include/ozz/c/internal/four.h, an internal directory
-        \\Far | declared only by no source directory vendored for b, which this build does not compile
-        \\Marked | upstream libs/ozz/include/ozz/a/one.h:3 (decl)
-        \\Nothing | declared only by nothing in libs/ozz/src/e, which this build does not compile
+        \\Cold | declared only by ozz/src/a/two.cc, which this build does not compile
+        \\Deep | declared only under ozz/include/ozz/c/internal/four.h, an internal directory
+        \\Far | declared only by no source directory for b, which this build does not compile
+        \\Marked | upstream ozz/include/ozz/a/one.h:3 (decl)
+        \\Nothing | declared only by nothing in ozz/src/e, which this build does not compile
         \\Open | OPEN
         \\Priv | no public declaration
         \\Reach | OPEN

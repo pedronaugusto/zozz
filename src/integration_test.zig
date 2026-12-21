@@ -3,7 +3,7 @@
 //! Two sources of assets:
 //!
 //!   * the synthetic fixture, built through ozz's offline builders and always
-//!     version-matched to the vendored runtime. Always runs.
+//!     version-matched to the pinned runtime. Always runs.
 //!   * real `.ozz` files on disk, given via `-Dskeleton_path` /
 //!     `-Danimation_path`. Skipped when absent.
 //!
@@ -773,7 +773,7 @@ test "a content refusal names the count, what the archive held and the bound it 
 }
 
 //=============================================================================
-// Versions and counts (libs/patches/ozz-archive-counts.patch)
+// Versions and counts (patches/ozz/0001)
 //=============================================================================
 
 const archives = @import("testing/archives.zig");
@@ -997,7 +997,7 @@ test "a raw track's keyframe interpolates by a mode ozz has, or the track is ref
 }
 
 //=============================================================================
-// Allocation (libs/patches/ozz-checked-allocation.patch)
+// Allocation (patches/ozz/0002)
 //=============================================================================
 
 // tests/allocation.cpp: ozz's own allocation sites, each driven with an
@@ -1471,7 +1471,7 @@ test "an unnamed clip whose iframe entries end its block samples without reading
 }
 
 //=============================================================================
-// Raw validation (libs/patches/ozz-raw-validation-nan.patch)
+// Raw validation (patches/ozz/0009)
 //=============================================================================
 
 /// `bytes` with the one native-order `old` float in it written over by NaN.

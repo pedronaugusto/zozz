@@ -3,7 +3,7 @@
 //
 // Two independent guards live here:
 //
-//   1. static_asserts that fail the BUILD if a vendored ozz upgrade changes a
+//   1. static_asserts that fail the BUILD if a new ozz changes a
 //      type zozz casts to or from.
 //   2. zozzAbiLayout(), which lets the Zig wrapper assert in a TEST that its
 //      hand-written externs still match this translation unit.
@@ -154,8 +154,8 @@ static_assert(sizeof(ZozzAllocator) == 3 * sizeof(void*),
 // Log levels
 //
 // zozzSetLogLevel/zozzGetLogLevel static_cast directly between ZozzLogLevel
-// and ozz::log::Level. These are what keep that cast valid across a vendored
-// ozz upgrade.
+// and ozz::log::Level. These are what keep that cast valid across a new
+// ozz.
 //===----------------------------------------------------------------------===//
 
 static_assert(static_cast<int>(ZOZZ_LOG_LEVEL_SILENT) ==
@@ -174,7 +174,7 @@ static_assert(static_cast<int>(ZOZZ_LOG_LEVEL_VERBOSE) ==
 // zozz_archive.cpp's read bridge casts a ZozzSeekOrigin straight to
 // ozz::io::Stream::Origin, and back the other way when handing an origin ozz
 // picked to a host's seek callback. These are what keep that cast valid
-// across a vendored ozz upgrade.
+// across a new ozz.
 //===----------------------------------------------------------------------===//
 
 static_assert(static_cast<int>(ZOZZ_SEEK_ORIGIN_CURRENT) ==
@@ -192,8 +192,8 @@ static_assert(static_cast<int>(ZOZZ_SEEK_ORIGIN_SET) ==
 //
 // zozz_archive.cpp casts a ZozzEndianness straight to ozz::Endianness when
 // constructing an OArchive, and back the other way to report the platform's
-// own native order. These are what keep that cast valid across a vendored
-// ozz upgrade.
+// own native order. These are what keep that cast valid across a new
+// ozz.
 //===----------------------------------------------------------------------===//
 
 static_assert(static_cast<int>(ZOZZ_ENDIANNESS_BIG) ==
@@ -209,7 +209,7 @@ static_assert(static_cast<int>(ZOZZ_ENDIANNESS_LITTLE) ==
 // zozz_gltf.cpp casts a ZozzNodePropertyType straight to
 // ozz::animation::offline::OzzImporter::NodeProperty::Type, and back the
 // other way when reporting a property GetNodeProperties returned. These are
-// what keep that cast valid across a vendored ozz upgrade.
+// what keep that cast valid across a new ozz.
 //===----------------------------------------------------------------------===//
 
 using NodePropertyType =

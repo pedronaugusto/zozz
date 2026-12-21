@@ -1,21 +1,19 @@
 //! Prints README.md's archive-version table: the version of every
-//! serialisable ozz type, read out of the vendored tree. ozz versions its
+//! serialisable ozz type, read out of the patched ozz tree it is given. ozz versions its
 //! archives per type and refuses a version it does not know, so these
-//! numbers decide which `.ozz` files this package loads. A re-vendor can
+//! numbers decide which `.ozz` files this package loads. A new pin can
 //! change any of them, so the table is generated. An
 //! `OZZ_IO_TYPE_VERSION(version, type)` at column 0 of a `*.h` or `*.cc`
-//! under libs/ozz/include or libs/ozz/src counts, since the offline types'
+//! under its include or src counts, since the offline types'
 //! nested elements declare theirs in a source file: archive_traits.h
 //! documents the macro with an example use, and a documented example is not
 //! a serialisable type. Rows are in byte order, so no host's collation can
-//! reorder the table. Run from the repository root.
+//! reorder the table.
 const std = @import("std");
 const aegis = @import("aegis");
 const Io = std.Io;
 
-/// The vendored tree; a row's path is shown under it.
-const vendored = "libs/ozz";
-/// The directories under `vendored` walked.
+/// The directories of the tree walked; a row's path starts with one.
 const walked = [_][]const u8{ "include", "src" };
 /// The extensions of the files read.
 const extensions = [_][]const u8{ ".h", ".cc" };
@@ -30,7 +28,9 @@ pub fn main(init: std.process.Init) !u8 {
     var arena: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena.deinit();
     const a = arena.allocator();
-    var root = try Io.Dir.cwd().openDir(io, ".", .{});
+    const args = try init.minimal.args.toSlice(a);
+    if (args.len != 2) return error.NoOzzTree;
+    var root = try Io.Dir.cwd().openDir(io, args[1], .{});
     defer root.close(io);
     var buffer: [4096]u8 = undefined;
     var stdout = Io.File.stdout().writer(io, &buffer);
@@ -39,11 +39,11 @@ pub fn main(init: std.process.Init) !u8 {
     return 0;
 }
 
-/// The rows of every declaration under `root`'s vendored tree.
+/// The rows of every declaration under `root`, ozz's tree.
 fn harvest(a: std.mem.Allocator, io: Io, root: Io.Dir) ![][]const u8 {
     var rows: std.ArrayList([]const u8) = .empty;
     inline for (walked) |name| {
-        var dir = try root.openDir(io, vendored ++ "/" ++ name, .{ .iterate = true });
+        var dir = try root.openDir(io, name, .{ .iterate = true });
         defer dir.close(io);
         var walker = try dir.walk(a);
         defer walker.deinit();
@@ -81,8 +81,8 @@ fn lessThan(_: void, left: []const u8, right: []const u8) bool {
     return std.mem.lessThan(u8, left, right);
 }
 
-/// Appends a row for every declaration of the file at `path` under the
-/// vendored tree, whose bytes are `text`.
+/// Appends a row for every declaration of the file at `path` under
+/// ozz's tree, whose bytes are `text`.
 fn collect(a: std.mem.Allocator, path: []const u8, text: []const u8, rows: *std.ArrayList([]const u8)) !void {
     var lines = std.mem.splitScalar(u8, text, '\n');
     while (lines.next()) |line| {
@@ -139,9 +139,9 @@ test "a version declared in a source file is a row, as one in a header is" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
     const files = [_][2][]const u8{
-        .{ "libs/ozz/include/ozz/animation/offline/raw_animation.h", "OZZ_IO_TYPE_VERSION(3, animation::offline::RawAnimation)\n" },
-        .{ "libs/ozz/src/animation/offline/raw_animation_archive.cc", "OZZ_IO_TYPE_VERSION(1, animation::offline::RawAnimation::JointTrack)\n" },
-        .{ "libs/ozz/src/animation/offline/notes.txt", "OZZ_IO_TYPE_VERSION(9, Ignored)\n" },
+        .{ "include/ozz/animation/offline/raw_animation.h", "OZZ_IO_TYPE_VERSION(3, animation::offline::RawAnimation)\n" },
+        .{ "src/animation/offline/raw_animation_archive.cc", "OZZ_IO_TYPE_VERSION(1, animation::offline::RawAnimation::JointTrack)\n" },
+        .{ "src/animation/offline/notes.txt", "OZZ_IO_TYPE_VERSION(9, Ignored)\n" },
     };
     for (files) |f| {
         try tmp.dir.createDirPath(std.testing.io, std.Io.Dir.path.dirname(f[0]).?);

@@ -4,7 +4,7 @@
 // Each scenario installs an ozz allocator that refuses the allocation it
 // names, runs one ozz call, and reports whether ozz returned its failure (a
 // null object, a false, an empty load) rather than writing through the null
-// block: libs/patches/ozz-checked-allocation.patch's evidence. Only sites
+// block: patches/ozz/0002's evidence. Only sites
 // where no standard container allocates at the refused point are driven; a
 // container has no failure path and stops the process (docs/design.md).
 //

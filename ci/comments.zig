@@ -3,7 +3,7 @@
 //! Length per block, not density: a header where every declaration carries
 //! two crisp lines is correct at any percentage. The cap never justifies
 //! dropping a fact; units, ownership, lifetime, nullability, error conditions
-//! and ordering come first. Only the package's own sources: the vendored tree
+//! and ordering come first. Only the package's own sources: ozz's tree
 //! is upstream's to comment.
 const std = @import("std");
 const aegis = @import("aegis");
