@@ -79,8 +79,8 @@ could not express, so a port has the reason and not only the diff.
 - ozz is a dependency pinned by hash instead of a copy in the package. The
   build copies its headers and sources and applies the patches in
   `patches/ozz` with retrofit, exactly, or stops naming the patch and hunk
-  that no longer fit. A consumer fetches ozz's repository once, 43 MB
-  compressed with its samples' media. The package no longer ships ozz's
+  that no longer fit. A consumer fetches ozz's repository once, its
+  samples' media included. The package no longer ships ozz's
   sources, `LICENSE.md` or `AUTHORS.md`: they are in the fetched ozz.
 - Zig 0.17.1 is the oldest Zig that builds zozz.
 - `zozz.math`'s contracts stop with a message naming what the caller broke.

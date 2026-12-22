@@ -113,7 +113,7 @@ Forward `optimize` as shown: zozz does not turn on Zig's C sanitizer for you,
 so a mismatched build mode is a size difference rather than a link failure, but
 a Debug library inside a release executable is still not what you meant. ozz
 is a dependency of zozz pinned by hash: Zig fetches its whole repository once,
-its samples' media included (a 43 MB archive in Zig's cache). Zig `0.17.1` or newer.
+its samples' media included, which is most of it. Zig `0.17.1` or newer.
 
 ## The API
 

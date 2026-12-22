@@ -11,15 +11,15 @@
 #              `ci/coverage.zig --classify` computes this; nothing else may claim it.
 #   GAP        work. ci/coverage.zig fails while any remain.
 animation/offline	BuildFilename	INTERNAL	declared only by ozz/src/animation/offline/tools/import2ozz.cc, which this build does not compile
-animation/offline	ConvertMatrix	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ConvertPoint	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ConvertTransform	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ConvertVector	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ExtractAnimation	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ExtractSkeleton	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	ExtractTrack	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	GetAnimationNames	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
-animation/offline	GetNodeProperties	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
+animation/offline	ConvertMatrix	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
+animation/offline	ConvertPoint	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
+animation/offline	ConvertTransform	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
+animation/offline	ConvertVector	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
+animation/offline	ExtractAnimation	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx_animation.cc, which this build does not compile
+animation/offline	ExtractSkeleton	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx_skeleton.cc, which this build does not compile
+animation/offline	ExtractTrack	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx_animation.cc, which this build does not compile
+animation/offline	GetAnimationNames	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx_animation.cc, which this build does not compile
+animation/offline	GetNodeProperties	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx_animation.cc, which this build does not compile
 animation/offline	IterateJointsBF	BOUND	zozzRawSkeletonIterateJointsBreadthFirst ZozzJointVisitor zozzRawSkeletonJointName zozzRawSkeletonJointParent zozzRawSkeletonJointRest
 animation/offline	IterateJointsDF	BOUND	zozzSkeletonIterateJointsDepthFirst ZozzSkeleton ZozzJointVisitor
 animation/offline	LerpRotation	ZIG	src/math.zig:lerpRotation
@@ -30,7 +30,7 @@ animation/offline	any	BOUND	ZozzImportNodeType, the importer's node filter
 animation/offline	bake	BOUND	ZozzMotionSettings zozzMotionExtractorSetPositionSettings zozzMotionExtractorSetRotationSettings
 animation/offline	camera	BOUND	ZozzImportNodeType, the importer's node filter
 animation/offline	children	BOUND	zozzRawSkeletonAddJoint zozzRawSkeletonJointParent: a joint added under a parent is one of its children
-animation/offline	converter	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
+animation/offline	converter	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
 animation/offline	distance	BOUND	ZozzOptimizerSetting zozzAnimationOptimizerSetSetting
 animation/offline	geometry	BOUND	ZozzImportNodeType, the importer's node filter
 animation/offline	iframe_interval	BOUND	zozzAnimationBuild
@@ -42,7 +42,7 @@ animation/offline	marker	BOUND	ZozzImportNodeType, the importer's node filter
 animation/offline	null	BOUND	ZozzImportNodeType, the importer's node filter
 animation/offline	ratio	BOUND	ZozzRawFloatKeyframe zozzRawFloatTrackPushKeyframe, and the other four keyframe types
 animation/offline	roots	BOUND	zozzRawSkeletonAddJoint with ZOZZ_NO_PARENT adds a root
-animation/offline	scene	INTERNAL	declared only by no source directory for animation/offline/fbx, which this build does not compile
+animation/offline	scene	INTERNAL	declared only by ozz/src/animation/offline/fbx/fbx.cc, which this build does not compile
 animation/offline	tolerance	BOUND	ZozzOptimizerSetting
 animation/offline	transform	BOUND	zozzRawSkeletonAddJoint zozzRawSkeletonJointRest ZozzTransform
 animation/offline	type	BOUND	ZozzNodeProperty ZozzNodePropertyType

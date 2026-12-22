@@ -505,11 +505,20 @@ pub fn dev(b: *std.Build, tools: type) void {
     for (checks) |c| withAegis(p, preflight.addCheck(b, p, c.name, c.source));
     // Every public ozz name with a verdict (ci/coverage/): the gate, and its
     // other modes for a binder (`zig build coverage -- --summary maths`).
-    const coverage_check = preflight.addCheck(b, p, "check-coverage", "ci/coverage.zig");
+    const coverage_check = b.addExecutable(.{
+        .name = "check-coverage",
+        .root_module = b.createModule(.{ .root_source_file = p.path("ci/coverage.zig"), .target = b.graph.host, .optimize = .debug }),
+    });
     withAegis(p, coverage_check);
+    const coverage_gate = b.addRunArtifact(coverage_check);
     const coverage = b.addRunArtifact(coverage_check);
-    coverage.setCwd(p.path("."));
-    coverage.addDirectoryArg2(ozz, .{});
+    for ([_]*std.Build.Step.Run{ coverage_gate, coverage }) |run| {
+        run.setCwd(p.path("."));
+        run.addDirectoryArg2(ozz, .{});
+    }
+    const coverage_step = b.step("check-coverage", "Hold every public ozz name to a verdict, and run the check's own tests");
+    coverage_step.dependOn(&coverage_gate.step);
+    coverage_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = coverage_check.root_module })).step);
     coverage.addPassthruArgs();
     b.step("coverage", "Run ci/coverage.zig in the mode given after --").dependOn(&coverage.step);
     // The generated blocks of README.md, which the docs check
