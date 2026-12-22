@@ -437,15 +437,11 @@ pub fn saveRawQuaternionTrackToFile(raw: RawQuaternionTrack, io: std.Io, dir: st
 /// directory after it was not.
 pub const SaveError = err.Error || error{PublishedNotDurable};
 
-/// Writes `object` alone, by `saveTo`, to `sub_path` in `dir` through
-/// `io`, in this target's byte order: written beside its destination, synced
-/// at `level`, renamed over it, and the directory synced at `level`, so a
-/// refused save leaves the file old, or new and whole. Returns what the file
-/// system reached, which may be less than `level` where it refuses the sync a
-/// level needs. The file's own failures name `call`; `saveTo`'s name its
-/// archive call; a write, sync or rename the file system refuses is
-/// `ReadFailed`, the error the C `io` result maps to. No C stdio sits under
-/// the Zig API.
+/// Publishes `object`, by `saveTo`, at `sub_path` in this target's byte
+/// order, and returns the level reached, less than `level` where the file
+/// system refuses a sync. A refused save leaves the file old, or new and
+/// whole. The file's own failures name `call`, `saveTo`'s its archive call;
+/// a write, sync or rename refused is `ReadFailed`, as the C `io` result.
 fn saveToFile(
     comptime T: type,
     comptime saveTo: fn (OArchive, T, *err.Failure) err.Error!void,

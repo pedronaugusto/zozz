@@ -343,8 +343,10 @@ test "a save says what it reached, and a directory that cannot sync is Published
     try std.testing.expectEqual(zozz.Reached.none, try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .none, &failure));
     try std.testing.expectEqual(0, seam.syncs());
     try std.testing.expect((try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .data, &failure)).atLeast(.data));
-    // The file's, then its directory's.
-    try std.testing.expectEqual(2, seam.syncs());
+    // The directory's once, after the file's: how many calls a file's sync
+    // takes is the platform's.
+    try std.testing.expectEqual(1, seam.count(.sync_dir));
+    try std.testing.expect(seam.syncs() > 1);
 
     const failing = try airlock_testing.Seam.create(gpa, std.testing.io, .{ .plan = &.{airlock_testing.fail(.sync_dir, 1, airlock_testing.io_error)} });
     defer failing.destroy();
