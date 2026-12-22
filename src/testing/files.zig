@@ -335,7 +335,9 @@ test "a save says what it reached, and a directory that cannot sync is Published
     defer gpa.free(image);
     var skeleton = try zozz.Skeleton.initFromMemory(.init(image), &failure);
     defer skeleton.deinit();
-    var tmp = std.testing.tmpDir(.{});
+    // Iterable, since Linux opens any other directory as a path only, whose
+    // sync is refused once and done again on a handle reopened for it.
+    var tmp = std.testing.tmpDir(.{ .iterate = true });
     defer tmp.cleanup();
 
     const seam = try airlock_testing.Seam.create(gpa, std.testing.io, .{});
@@ -343,10 +345,9 @@ test "a save says what it reached, and a directory that cannot sync is Published
     try std.testing.expectEqual(zozz.Reached.none, try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .none, &failure));
     try std.testing.expectEqual(0, seam.syncs());
     try std.testing.expect((try zozz.saveSkeletonToFile(skeleton, seam.io(), tmp.dir, "skeleton.ozz", .data, &failure)).atLeast(.data));
-    // The directory's once, after the file's: how many calls a file's sync
-    // takes is the platform's.
+    // The file's, then its directory's.
+    try std.testing.expectEqual(2, seam.syncs());
     try std.testing.expectEqual(1, seam.count(.sync_dir));
-    try std.testing.expect(seam.syncs() > 1);
 
     const failing = try airlock_testing.Seam.create(gpa, std.testing.io, .{ .plan = &.{airlock_testing.fail(.sync_dir, 1, airlock_testing.io_error)} });
     defer failing.destroy();
