@@ -19,7 +19,7 @@ pub const FloatTrack = struct {
     handle: ?*c.FloatTrack,
 
     /// Loads a track from a `.ozz` file; read as `Skeleton.initFromFile` reads.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!FloatTrack {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!FloatTrack {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .float_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -130,7 +130,7 @@ fn VectorTrack(comptime Handle: type, comptime n: usize, comptime ops: VectorOps
         const Self = @This();
 
         /// Loads a track from a `.ozz` file; read as `Skeleton.initFromFile` reads.
-        pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!Self {
+        pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!Self {
             const image = try file.readImage(gpa, io, dir, sub_path, limit, @field(err.Call, ops.call ++ "_load_file"), failure);
             defer gpa.free(image);
             return initFromMemory(.init(image), failure);

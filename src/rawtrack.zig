@@ -85,7 +85,7 @@ pub const RawFloatTrack = struct {
     /// `archive.saveRawFloatTrackToFile` or `OArchive.saveRawFloatTrack` —
     /// the cook-stage cache the runtime `FloatTrack` is built from. The file
     /// is read as `Skeleton.initFromFile` reads it.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawFloatTrack {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawFloatTrack {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_float_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -179,7 +179,7 @@ pub const RawFloat2Track = struct {
     }
 
     /// See `RawFloatTrack.initFromFile`.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawFloat2Track {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawFloat2Track {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_float2_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -262,7 +262,7 @@ pub const RawFloat3Track = struct {
     }
 
     /// See `RawFloatTrack.initFromFile`.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawFloat3Track {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawFloat3Track {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_float3_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -345,7 +345,7 @@ pub const RawFloat4Track = struct {
     }
 
     /// See `RawFloatTrack.initFromFile`.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawFloat4Track {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawFloat4Track {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_float4_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -429,7 +429,7 @@ pub const RawQuaternionTrack = struct {
     }
 
     /// See `RawFloatTrack.initFromFile`.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawQuaternionTrack {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawQuaternionTrack {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_quaternion_track_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);

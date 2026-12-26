@@ -44,6 +44,7 @@ pub const Refusal = error_mod.Refusal;
 pub const Call = error_mod.Call;
 pub const Bytes = error_mod.Bytes;
 pub const FileLimit = file_mod.Limit;
+pub const LoadError = file_mod.LoadError;
 pub const resultName = error_mod.name;
 
 pub const Transform = math_mod.Transform;

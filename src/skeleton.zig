@@ -27,7 +27,7 @@ pub const Skeleton = struct {
     /// Loads a skeleton from a `.ozz` file: the file at `sub_path` in `dir`,
     /// read whole through `io`, at most `limit` bytes, and parsed as
     /// `initFromMemory` parses. `file.readImage` names its refusals.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!Skeleton {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!Skeleton {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .skeleton_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);

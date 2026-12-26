@@ -72,9 +72,12 @@ const Load = struct {
         _ = io;
         load.log.end();
         if (result) |_| {} else |e| {
-            if (injected == null) return e;
-            if (!isZozzError(e)) return e;
-            if (load.failure.frames().len == 0) return error.Unframed;
+            const fault = injected orelse return e;
+            if (fault.fault == .cancel and e != error.Canceled) return error.CancelLost;
+            if (e != error.Canceled) {
+                if (!isZozzError(e)) return e;
+                if (load.failure.frames().len == 0) return error.Unframed;
+            }
         }
         var failure: zozz.Failure = .{};
         zozz.resetAllocator(&failure) catch return error.Leaked;
@@ -118,9 +121,15 @@ const Save = struct {
         if (result) |_| {
             if (!std.mem.eql(u8, written, s.expected)) return error.Miswritten;
         } else |e| {
-            if (injected == null) return e;
-            if (s.failure.frames().len == 0) return error.Unframed;
-            if (e == error.PublishedNotDurable) {
+            const fault = injected orelse return e;
+            // A cancel after the rename is told as the sync it kept from
+            // being made.
+            if (fault.fault == .cancel and e != error.Canceled and e != error.PublishedNotDurable) return error.CancelLost;
+            if (e == error.Canceled) {
+                if (!std.mem.eql(u8, written, old)) return error.Miswritten;
+            } else if (s.failure.frames().len == 0) {
+                return error.Unframed;
+            } else if (e == error.PublishedNotDurable) {
                 if (!std.mem.eql(u8, written, s.expected)) return error.Miswritten;
             } else if (!isZozzError(e)) return e;
             // The old file, or the new one whole when the rename was done
@@ -214,6 +223,46 @@ test "every loader of the Zig API opens its file through the Io it is given" {
         try std.testing.expectEqual(@as(usize, 1), fio.fired().len);
         try std.testing.expectEqualSlices(zozz.Frame, &.{.{ .call = kind[1], .result = .io }}, failure.frames());
     }
+}
+
+test "a canceled load is Canceled, with no frame: nothing refused it" {
+    const gpa = std.testing.allocator;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "object.ozz", .data = "an image no open reaches" });
+    inline for (kinds) |kind| {
+        const plan = [_]shakedown.FaultIo.IoPlan.Entry{
+            .{ .at = .{ .nth = .{ .call = .dirOpenFile, .n = 1 } }, .fault = .cancel },
+        };
+        const fio = try shakedown.FaultIo.init(gpa, std.testing.io, .{ .plan = &plan });
+        defer fio.deinit();
+        var failure: zozz.Failure = .{};
+        try std.testing.expectError(error.Canceled, kind[0].initFromFile(gpa, fio.io(), tmp.dir, "object.ozz", .fromRaw(1 << 20), &failure));
+        try std.testing.expectEqual(@as(usize, 0), failure.frames().len);
+    }
+}
+
+test "a save canceled while the archive writes is Canceled, and its file as it was" {
+    const gpa = std.testing.allocator;
+    var failure: zozz.Failure = .{};
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.writeFile(std.testing.io, .{ .sub_path = "clip.ozz", .data = "as it was" });
+    // More keys than the save buffers, so that a write lands inside the
+    // archive's own save call.
+    var raw = try zozz.RawAnimation.init(1, 1.0, null, &failure);
+    defer raw.deinit();
+    for (0..1000) |key| try raw.pushTranslation(0, @as(f32, @floatFromInt(key)) / 1000, .{ 1, 2, 3 }, &failure);
+
+    const plan = [_]shakedown.FaultIo.IoPlan.Entry{
+        .{ .at = .{ .nth = .{ .call = .file_write_streaming, .n = 1 } }, .fault = .cancel },
+    };
+    const fio = try shakedown.FaultIo.init(gpa, std.testing.io, .{ .plan = &plan });
+    defer fio.deinit();
+    try std.testing.expectError(error.Canceled, zozz.saveRawAnimationToFile(raw, fio.io(), tmp.dir, "clip.ozz", .none, &failure));
+    try std.testing.expectEqual(@as(usize, 1), fio.fired().len);
+    var buffer: [64]u8 = undefined;
+    try std.testing.expectEqualStrings("as it was", try tmp.dir.readFile(std.testing.io, "clip.ozz", &buffer));
 }
 
 test "every loader of the Zig API refuses a file over its limit before ozz parses a byte" {

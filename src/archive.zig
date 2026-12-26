@@ -444,8 +444,10 @@ pub fn saveRawQuaternionTrackToFile(raw: RawQuaternionTrack, io: std.Io, dir: st
 
 /// What a file save fails with. `PublishedNotDurable` is the one failure that
 /// leaves the new file in place: the rename was done, and the sync of its
-/// directory after it was not.
-pub const SaveError = err.Error || error{PublishedNotDurable};
+/// directory after it was not, refused or canceled. `Canceled` is a cancel
+/// before that, with the file as it was; it pushes no frame, though the
+/// archive call it stopped may have.
+pub const SaveError = err.Error || std.Io.Cancelable || error{PublishedNotDurable};
 
 /// Publishes `object`, by `saveTo`, at `sub_path` in this target's byte
 /// order, and returns the level reached, less than `level` where the file
@@ -464,6 +466,7 @@ fn saveToFile(
     failure: *err.Failure,
 ) SaveError!airlock.Reached {
     var pending = airlock.create(io, dir, sub_path, .{}) catch |e| return switch (e) {
+        error.Canceled => error.Canceled,
         error.FileNotFound => err.refuse(failure, call, err.Error.FileNotFound),
         else => err.refuse(failure, call, err.Error.ReadFailed),
     };
@@ -472,16 +475,23 @@ fn saveToFile(
     var buffer: [4096]u8 = undefined;
     var sink: FileSink = .{ .writer = pending.writer(io, &buffer) };
     const stream = sink.stream();
-    {
-        var out = try OArchive.init(&stream, nativeEndianness(), failure);
-        defer out.deinit();
-        try saveTo(out, object, failure);
-    }
+    // A canceled write reaches the archive as any other its stream refuses.
+    writeArchive(T, saveTo, object, &stream, failure) catch |e| {
+        const cause = pending.cause() orelse return e;
+        return if (cause == error.Canceled) error.Canceled else e;
+    };
     const committed = pending.commit(io, .{ .level = level }) catch |e| {
+        if (e == error.Canceled) return error.Canceled;
         const refused = err.refuse(failure, call, err.Error.ReadFailed);
         return if (e == error.PublishedNotDurable) error.PublishedNotDurable else refused;
     };
     return committed.reached;
+}
+
+fn writeArchive(comptime T: type, comptime saveTo: fn (OArchive, T, *err.Failure) err.Error!void, object: T, stream: *const Stream, failure: *err.Failure) err.Error!void {
+    var out = try OArchive.init(stream, nativeEndianness(), failure);
+    defer out.deinit();
+    try saveTo(out, object, failure);
 }
 
 /// A `Stream` that writes into a `std.Io.Writer`; a short write is the

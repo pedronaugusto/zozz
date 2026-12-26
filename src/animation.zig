@@ -21,7 +21,7 @@ pub const Animation = struct {
     handle: ?*c.Animation,
 
     /// Loads a clip from a `.ozz` file; read as `Skeleton.initFromFile` reads.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!Animation {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!Animation {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .animation_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);

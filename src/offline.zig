@@ -120,7 +120,7 @@ pub const RawSkeleton = struct {
     /// not the order they were authored in — the same reindexing `build`
     /// performs. Names, parents and rest transforms all survive. Pinned by
     /// test.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawSkeleton {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawSkeleton {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_skeleton_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);
@@ -205,7 +205,7 @@ pub const RawAnimation = struct {
     /// Loads a raw animation from a `.ozz` archive written by
     /// `archive.saveRawAnimationToFile` or `OArchive.saveRawAnimation`, read
     /// as `Skeleton.initFromFile` reads.
-    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) err.Error!RawAnimation {
+    pub fn initFromFile(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, limit: file.Limit, failure: *err.Failure) file.LoadError!RawAnimation {
         const image = try file.readImage(gpa, io, dir, sub_path, limit, .raw_animation_load_file, failure);
         defer gpa.free(image);
         return initFromMemory(.init(image), failure);

@@ -308,7 +308,7 @@ pub const Frame = struct {
 
 /// What refused, oldest first. Every call that can fail takes one and pushes
 /// one frame where it refuses; a call that only passes a refusal on pushes
-/// nothing. Four are kept, and a fifth sets `truncated`.
+/// nothing, and neither does a cancel, which refuses nothing. Four are kept, and a fifth sets `truncated`.
 pub const Failure = aegis.err.Context(Frame, 4);
 
 /// Bytes a loader parses: an `.ozz` archive's image, or a group-varint
