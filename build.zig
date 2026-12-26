@@ -183,13 +183,10 @@ const Options = struct {
     simd_ref: bool,
 };
 
-/// What a project that depends on zozz builds: the `zozz` C library (the
-/// patched ozz plus the FFI layer in ffi/) and the `zozz` module over it.
-pub fn build(b: *std.Build) void {
-    const target = b.standardTargetOptions(.{});
-    const optimize = b.standardOptimizeOption(.{});
-
-    const options: Options = .{
+/// The options as `b`'s build takes them: a consumer's of the package, and the
+/// development build's, which has its tests and checks compile the package so.
+fn declaredOptions(b: *std.Build, optimize: std.lang.Optimize) Options {
+    return .{
         .shared = b.option(bool, "shared", "Build the C library as a shared object") orelse false,
         .enable_asserts = b.option(bool, "enable_asserts", "Keep ozz's internal asserts (defaults to on in Debug)") orelse (optimize == .debug),
         // Off by default, and deliberately NOT tied to `optimize`: Zig's C
@@ -210,6 +207,15 @@ pub fn build(b: *std.Build) void {
         .simd_ref = b.option(bool, "simd_ref", "Compile ozz's scalar reference SIMD backend instead of this " ++
             "target's (what a non-x86 host gets)") orelse false,
     };
+}
+
+/// What a project that depends on zozz builds: the `zozz` C library (the
+/// patched ozz plus the FFI layer in ffi/) and the `zozz` module over it.
+pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const options = declaredOptions(b, optimize);
 
     // The one ozz every translation unit, fixture and check here reads.
     const ozz = patchedOzz(b);
@@ -376,7 +382,10 @@ pub fn dev(b: *std.Build, tools: type) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const preflight = tools.preflight;
-    const package = b.dependency("zozz", .{ .target = target, .optimize = optimize });
+    // As this build is asked for it: each configuration in ci/workflow.json is
+    // this build given its options.
+    const plain = declaredOptions(b, optimize);
+    const package = packageOf(b, target, optimize, plain);
     const p = package.builder;
     const ozz = package.namedLazyPath("ozz");
 
@@ -399,12 +408,10 @@ pub fn dev(b: *std.Build, tools: type) void {
     // dependency's artifact, so the C++ a consumer links is the C++ tested.
     //=====================================================================
 
-    const asserts_default = optimize == .debug;
-    const plain: Options = .{ .shared = false, .enable_asserts = asserts_default, .sanitize_c = false, .options = false, .simd_ref = false };
     const arms = [_]struct { name: []const u8, options: Options }{
         .{ .name = "zozz-tests-ubsan", .options = with(plain, .{ .sanitize_c = true }) },
         .{ .name = "zozz-tests", .options = plain },
-        .{ .name = "zozz-tests-asserts-flipped", .options = with(plain, .{ .enable_asserts = !asserts_default }) },
+        .{ .name = "zozz-tests-asserts-flipped", .options = with(plain, .{ .enable_asserts = !plain.enable_asserts }) },
         .{ .name = "zozz-tests-options", .options = with(plain, .{ .options = true }) },
         .{ .name = "zozz-tests-simd-ref-ubsan", .options = with(plain, .{ .simd_ref = true, .sanitize_c = true }) },
     };
@@ -464,7 +471,7 @@ pub fn dev(b: *std.Build, tools: type) void {
     // the sanitizer.
     for ([_]Options{
         with(plain, .{ .shared = true }),
-        with(plain, .{ .enable_asserts = !asserts_default, .sanitize_c = true }),
+        with(plain, .{ .enable_asserts = !plain.enable_asserts, .sanitize_c = true }),
     }) |options| {
         const variant = libraryOf(b, target, optimize, options);
         test_step.dependOn(&variant.step);
@@ -592,9 +599,8 @@ fn with(base: Options, changes: anytype) Options {
     return out;
 }
 
-/// The package's library built with `options`, as a consumer passing them
-/// gets it.
-fn libraryOf(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, options: Options) *std.Build.Step.Compile {
+/// The package built with `options`, as a consumer passing them gets it.
+fn packageOf(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, options: Options) *std.Build.Dependency {
     return b.dependency("zozz", .{
         .target = target,
         .optimize = optimize,
@@ -603,7 +609,12 @@ fn libraryOf(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang
         .sanitize_c = options.sanitize_c,
         .options = options.options,
         .simd_ref = options.simd_ref,
-    }).artifact("zozz");
+    });
+}
+
+/// The package's library built with `options`.
+fn libraryOf(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize, options: Options) *std.Build.Step.Compile {
+    return packageOf(b, target, optimize, options).artifact("zozz");
 }
 
 /// The suite, against the package's library built with `options`.

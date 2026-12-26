@@ -96,7 +96,10 @@ could not express, so a port has the reason and not only the diff.
   mutable global, so every read and write of it goes through one acquire.
 - Development runs under preflight's gate (`bay test`), with every check a Zig
   program under `ci/`; the shell scripts, `ci/run.sh` and its pre-push hook are
-  gone. `zig build recon -- <Class>` replaces `tools/recon.sh`.
+  gone. `zig build recon -- <Class>` replaces `tools/recon.sh`. CI also
+  compiles everything, and builds a project that depends on zozz, as a shared
+  library with `-Doptions` and with ozz's scalar backend; each night it runs
+  the suite under ThreadSanitizer.
 - Every public name has a doc comment. The README's example is a whole program
   that prints what it computed; what it showed before is `examples/frame.zig`.
 - `BINDING.md`, `UPSTREAM.md` and the four files under `docs/` are one

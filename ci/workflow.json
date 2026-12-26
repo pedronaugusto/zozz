@@ -1,4 +1,18 @@
 {
+  "configurations": [
+    {
+      "name": "default",
+      "options": { "shared": false, "enable_asserts": true, "sanitize_c": false, "options": false, "simd_ref": false }
+    },
+    {
+      "name": "shared",
+      "options": { "shared": true, "options": true }
+    },
+    {
+      "name": "scalar",
+      "options": { "simd_ref": true, "sanitize_c": true, "enable_asserts": false }
+    }
+  ],
   "targets": [
     "x86_64-linux-gnu",
     "aarch64-linux-gnu",

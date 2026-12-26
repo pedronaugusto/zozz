@@ -1,4 +1,5 @@
 {
+  "policy": "family",
   "site": {
     "description": "Skeletal animation: the ozz-animation runtime and its offline builders, with glTF import",
     "category": "graphics",

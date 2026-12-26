@@ -180,9 +180,15 @@ CI is preflight's (`.github/workflows/ci.yml`, generated from
 where it runs in ReleaseFast too, on aarch64 macOS, and on x86_64 Windows in
 both ABIs, gnu and msvc. Nightly it runs as well in ReleaseSafe on aarch64
 Windows and on riscv64 Linux under QEMU, and in Debug on aarch64 Linux, on
-Linux musl, x86_64 and aarch64, and on x86_64 FreeBSD. A release compiles
-every target in `ci/workflow.json`, in Debug and ReleaseSmall, and links the
-macOS and Windows targets against their SDKs.
+Linux musl, x86_64 and aarch64, and on x86_64 FreeBSD; under ThreadSanitizer
+on Linux; and as a fuzz campaign over every reader of untrusted bytes. A release
+compiles every target in `ci/workflow.json`, in Debug and ReleaseSmall, and links
+the macOS and Windows targets against their SDKs.
+
+`configurations` there names the options a build is promised to work with: the
+defaults, `shared` (the shared library with `-Doptions`) and `scalar` (ozz's
+reference SIMD backend under the C sanitizer, asserts off). Each compiles the
+tests, examples and C smoke test, and builds a project that depends on zozz.
 
 ## Testing
 

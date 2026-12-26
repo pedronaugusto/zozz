@@ -540,6 +540,11 @@ own, over a zozz built by default. The C smoke test
 with a host allocator that knows nothing about Zig, and the shared library and
 the asserts-flipped sanitized library are built.
 
+The development build takes the package's own options and passes them on, so
+`bay dev check -Dshared=true -Doptions=true` compiles all of it that way. CI does
+it for each entry of `configurations` in `ci/workflow.json`, and builds the
+consumer in each. It runs no test there: the arms above do.
+
 Assets are built at test time through ozz's own offline builders and
 serialised in memory (`tests/fixture.cpp`), so the suite is version-matched to
 the pinned runtime and ships no third-party clips. `-Dskeleton_path=` and
