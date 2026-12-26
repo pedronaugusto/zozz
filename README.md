@@ -56,7 +56,7 @@ pub fn main(init: std.process.Init) !void {
 ## Install
 
 ```sh
-zig fetch --save git+https://github.com/pedronaugusto/zozz#v0.5.0
+zig fetch --save git+https://github.com/pedronaugusto/zozz?ref=v0.6.0
 ```
 
 ```zig
@@ -212,7 +212,7 @@ work in C++.
 <!-- BEGIN GENERATED zig build measurements -->
 | | |
 |---:|---|
-| **0.5.0** | version, the same in `build.zig.zon` and `ffi/zozz_core.h` |
+| **0.6.0** | version, the same in `build.zig.zon` and `ffi/zozz_core.h` |
 | **358** | C entry points (`ZOZZ_API` in `ffi/*.h`), each with its Zig extern |
 | **19** | installed public headers: `zozz.h` and those it includes |
 | **414** | public ozz names no entry point spells out, each carrying a verdict in `ci/coverage/` |

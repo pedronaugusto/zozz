@@ -9,6 +9,8 @@ could not express, so a port has the reason and not only the diff.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Breaking
 
 - Every call that can fail takes a `*zozz.Failure` as its last argument,
