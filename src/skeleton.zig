@@ -5,6 +5,7 @@ const aegis = @import("aegis");
 const c = @import("c.zig");
 const err = @import("error.zig");
 const file = @import("file.zig");
+const span = @import("span.zig");
 const math = @import("math.zig");
 
 /// The parent index a root joint reports. Re-exported from `c.zig`, where
@@ -75,9 +76,8 @@ pub const Skeleton = struct {
     /// skeleton with no joints.
     pub fn jointParents(self: Skeleton) []const i16 {
         var count: usize = 0;
-        const ptr = c.zozzSkeletonJointParents(err.live(self.handle), &count) orelse
-            return &.{};
-        return ptr[0..count];
+        const items = c.zozzSkeletonJointParents(err.live(self.handle), &count);
+        return span.of(i16, items, count);
     }
 
     /// ozz's own name array, borrowed on the same terms. Each entry is a
@@ -85,9 +85,8 @@ pub const Skeleton = struct {
     /// into a slice when a slice is what the caller wants.
     pub fn jointNames(self: Skeleton) []const [*:0]const u8 {
         var count: usize = 0;
-        const ptr = c.zozzSkeletonJointNames(err.live(self.handle), &count) orelse
-            return &.{};
-        return ptr[0..count];
+        const items = c.zozzSkeletonJointNames(err.live(self.handle), &count);
+        return span.of([*:0]const u8, items, count);
     }
 
     /// ozz's own rest pose, SoA and untransposed, borrowed on the same terms.
@@ -95,9 +94,8 @@ pub const Skeleton = struct {
     /// copying twin, for a caller that means to WRITE the pose it seeds.
     pub fn jointRestPoses(self: Skeleton) []const math.SoaTransform {
         var count: usize = 0;
-        const ptr = c.zozzSkeletonJointRestPoses(err.live(self.handle), &count) orelse
-            return &.{};
-        return ptr[0..count];
+        const items = c.zozzSkeletonJointRestPoses(err.live(self.handle), &count);
+        return span.of(math.SoaTransform, items, count);
     }
 
     /// Writes the rest pose as local transforms. `out` must hold at least

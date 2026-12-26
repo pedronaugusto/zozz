@@ -3,7 +3,7 @@
 const gantry = @import("gantry");
 
 pub const layers: []const gantry.rules.Layer = &.{
-    .{ .name = "C boundary", .patterns = &.{ "src/c.zig", "src/math.zig" } },
+    .{ .name = "C boundary", .patterns = &.{ "src/c.zig", "src/math.zig", "src/span.zig" } },
     .{ .name = "errors", .patterns = &.{"src/error.zig"} },
     .{ .name = "files", .patterns = &.{"src/file.zig"} },
     .{ .name = "runtime objects and jobs", .patterns = &.{

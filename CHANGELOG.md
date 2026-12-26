@@ -41,11 +41,11 @@ could not express, so a port has the reason and not only the diff.
   sub_path, level, failure)` writes beside the destination, syncs at `level`
   (a `zozz.Level`) and renames over it, through airlock, and returns the level
   the file system reached (`zozz.Reached`). A rename done whose directory then
-  could not sync is `error.PublishedNotDurable`: the new file is in place. A file over `limit` is `BadFormat` with a record naming
-  `File.length`, and a refusal for the content names the `*_load_memory`
-  call. The old shape opened `path` with C stdio inside ozz: a second read
-  path no `Io` reached, so no fault injection covered it, a cancel could not
-  stop it, and a host had no bound on what it read. The C ABI's
+  could not sync is `error.PublishedNotDurable`: the new file is in place. A file over `limit` is `BadFormat` with a
+  record naming `File.length`, and a refusal for the content names the
+  `*_load_memory` call. The old shape opened `path` with C stdio inside ozz: a
+  second read path no `Io` reached, so no fault injection covered it, a cancel
+  could not stop it, and a host had no bound on what it read. The C ABI's
   `*LoadFile` and `*SaveFile` stay, for C hosts.
 - Every loader of bytes takes `zozz.Bytes` (aegis's untrusted-input type):
   every `initFromMemory` and `decodeGV4`/`decodeGV4Stream`; wrap a
@@ -53,10 +53,10 @@ could not express, so a port has the reason and not only the diff.
 - `getAllocator` returns `?c.Allocator` and `setLogLevel` returns `void`:
   neither can be refused from Zig, so their error unions were never an
   answer.
-- Builds on Zig 0.17.0, which `build.zig.zon` now requires. The tests read
-  `ffi/zozz.h` through the build's translate-c step, since 0.17 removed
-  `@cImport`, and the wrapper walks 0.17's reflection lists.
-
+- zozz builds on Zig 0.17.1 or newer.
+- `zozz.options.version` is `zozz.options.zozz_version`. Zig names a generated
+  file by its bytes, so two packages at one version shared one, and a build
+  with both was refused: a file belongs to one module.
 - glTF is imported by a module of its own, `zozz_gltf`, over a document the
   caller parsed with zcgltf: `Importer.init(gpa, data, &failure)`, then
   `skeleton(&failure)` and `animation(skeleton, index, .{}, &failure)`, with
@@ -82,16 +82,16 @@ could not express, so a port has the reason and not only the diff.
   that no longer fit. A consumer fetches ozz's repository once, its
   samples' media included. The package no longer ships ozz's
   sources, `LICENSE.md` or `AUTHORS.md`: they are in the fetched ozz.
-- Zig 0.17.1 is the oldest Zig that builds zozz.
 - `zozz.math`'s contracts stop with a message naming what the caller broke.
   A lane index past 3 (`simd_float4.withI`) and a stride below a point's size
   (`box.fromPoints`) stop in every build, where ReleaseFast left them
   undefined; the ones that only cost the result its meaning (a direction of
   length 0, a rotation that is not unit) are checked in Debug.
 - The `user` pointer of the allocator `setAllocator` installs is null.
-- The `zozz` module depends on aegis 0.5.1. The installed allocator is held
-  in an `aegis.Guarded` cell rather than a bare mutable global, so every read
-  and write of it goes through one acquire.
+- The `zozz` module depends on aegis 0.6.0 and airlock 0.9.0, and `zozz_gltf`
+  on zcgltf 0.4.0 too.
+- The installed allocator is held in an `aegis.Guarded` cell rather than a bare
+  mutable global, so every read and write of it goes through one acquire.
 - Development runs under preflight's gate (`bay test`), with every check a Zig
   program under `ci/`; the shell scripts, `ci/run.sh` and its pre-push hook are
   gone. `zig build recon -- <Class>` replaces `tools/recon.sh`.
@@ -185,7 +185,6 @@ could not express, so a port has the reason and not only the diff.
   ozz's `src` as well as its `include` now.
 - The `ShiftL` site recorded for the sanitizer exemption was
   `simd_math_ref-inl.h:1491`; the shift is at `simd_math_ref-inl.h:1493`.
-
 - `-Denable_asserts=true` keeps ozz's asserts in ReleaseFast and ReleaseSmall.
   Zig 0.17 defines NDEBUG for C by itself in those two modes, and the build
   only ever added NDEBUG, never removed it, so the C++ was built without its

@@ -357,11 +357,13 @@ fn cxxFlags(b: *std.Build, target: std.Build.ResolvedTarget, options: Options, u
 }
 
 /// How the C++ was built, plus the package version, as the `zozz_options`
-/// module. The version's home is build.zig.zon; the comptime check at the top
+/// module. The value is named for the package: Zig names the generated file by
+/// its bytes, and two packages at one version would otherwise share it. The
+/// version's home is build.zig.zon; the comptime check at the top
 /// of this file holds ffi/zozz_core.h's ZOZZ_VERSION_* to it.
 fn optionsModule(b: *std.Build, options: Options) *std.Build.Module {
     const step = b.addOptions();
-    step.addOption([]const u8, "version", @import("build.zig.zon").version);
+    step.addOption([]const u8, "zozz_version", @import("build.zig.zon").version);
     inline for (@typeInfo(Options).@"struct".field_names) |name| step.addOption(bool, name, @field(options, name));
     return step.createModule();
 }
@@ -471,9 +473,8 @@ pub fn dev(b: *std.Build, tools: type) void {
 
     //=====================================================================
     // Examples, built AND run against the module a consumer gets.
-    // examples/usage.zig is also where README.md's Usage block comes from
-    // (`bay docs -- usage`), so the snippet a reader copies is code the tests
-    // execute. An example that writes files writes them into the install
+    // examples/usage.zig is README.md's Usage block (`bay docs -- usage`),
+    // so the program a reader copies is one the tests execute. An example that writes files writes them into the install
     // prefix, never into the source tree; the library installed there is
     // what makes the prefix exist before an example runs in it.
     //=====================================================================
@@ -507,7 +508,7 @@ pub fn dev(b: *std.Build, tools: type) void {
     // other modes for a binder (`zig build coverage -- --summary maths`).
     const coverage_check = b.addExecutable(.{
         .name = "check-coverage",
-        .root_module = b.createModule(.{ .root_source_file = p.path("ci/coverage.zig"), .target = b.graph.host, .optimize = .debug }),
+        .root_module = b.createModule(.{ .root_source_file = p.path("ci/coverage.zig"), .target = preflight.toolTarget(b), .optimize = .debug }),
     });
     withAegis(p, coverage_check);
     const coverage_gate = b.addRunArtifact(coverage_check);
@@ -536,6 +537,12 @@ pub fn dev(b: *std.Build, tools: type) void {
     recon.addDirectoryArg2(ozz, .{});
     recon.addPassthruArgs();
 
+    // The build a consumer gets: the module and the library, fetching
+    // nothing.
+    preflight.addConsumerCheck(b, p, .{
+        .package = "zozz",
+        .program = p.path("ci/consumer.zig"),
+    });
     preflight.addCi(b, p, .{
         .tests = test_step,
         // Each binding against the same ozz work written in C++.
@@ -545,12 +552,6 @@ pub fn dev(b: *std.Build, tools: type) void {
             .target = target,
             .optimize = optimize,
         },
-    });
-    // The build a consumer gets: the module and the library, fetching
-    // nothing.
-    preflight.addConsumerCheck(b, p, .{
-        .package = "zozz",
-        .program = p.path("ci/consumer.zig"),
     });
 }
 
@@ -716,7 +717,7 @@ const example_sources = [_][]const u8{
 };
 
 /// The repository checks: each is built, its tests run, then it runs over the
-/// tree from the repository root. ci/preflight.json runs each as an extra check.
+/// tree from the repository root. ci/preflight.json names each under `checks`.
 const checks = [_]struct { name: []const u8, source: []const u8 }{
     .{ .name = "check-alignment", .source = "ci/alignment.zig" },
     .{ .name = "check-comments", .source = "ci/comments.zig" },

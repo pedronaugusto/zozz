@@ -364,14 +364,11 @@ fn Pending(comptime T: type) type {
         }
 
         fn push(self: *Self, visit: T) void {
-            var moved = visit;
-            self.buffer.append(&moved) catch aegis.assert.never("a parsed document's node has one parent");
+            self.buffer.append(visit) catch aegis.assert.never("a parsed document's node has one parent");
         }
 
         fn pop(self: *Self) ?T {
-            var visit: T = undefined;
-            self.buffer.pop(&visit) catch return null;
-            return visit;
+            return self.buffer.pop();
         }
     };
 }
@@ -589,7 +586,7 @@ fn normalized(rotation: [4]f32) ?[4]f32 {
 }
 
 fn slice(items: anytype, count: usize) []@typeInfo(@typeInfo(@TypeOf(items)).optional.child).pointer.child {
-    return if (items) |many| many[0..count] else &.{};
+    return if (items) |many| many[0..count] else &.{}; // glint-ignore: P007 -- an array and its count, both zcgltf's, which validate read
 }
 
 fn refuse(failure: *Failure, rule: Rule, object: Object, e: Error) Error {

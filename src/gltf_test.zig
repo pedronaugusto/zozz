@@ -86,7 +86,7 @@ fn parsed(text: []const u8, failure: *gltf.Failure) !zcgltf.Document {
     const options = std.mem.zeroes(zcgltf.Options);
     const document = try zcgltf.parse(&options, .init(text), &failure.document);
     errdefer document.deinit();
-    try zcgltf.loadBuffers(&options, document.data, null, &failure.document);
+    try zcgltf.loadBuffers(document.data, null, &failure.document);
     return document;
 }
 
@@ -110,7 +110,7 @@ test "a file's skeleton and animation" {
     const path = "tests/data/two_joint.gltf";
     const document = try zcgltf.parseFile(&options, path, &failure.document);
     defer document.deinit();
-    try zcgltf.loadBuffers(&options, document.data, path, &failure.document);
+    try zcgltf.loadBuffers(document.data, path, &failure.document);
     var importer: gltf.Importer = try .init(testing.allocator, document.data, &failure);
     defer importer.deinit();
 

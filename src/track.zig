@@ -10,6 +10,7 @@ const std = @import("std");
 const c = @import("c.zig");
 const err = @import("error.zig");
 const file = @import("file.zig");
+const span = @import("span.zig");
 
 pub const FloatTrack = struct {
     handle: ?*c.FloatTrack,
@@ -59,8 +60,8 @@ pub const FloatTrack = struct {
     /// while the track is alive, and empty for a track with no keyframes.
     pub fn ratios(self: FloatTrack) []const f32 {
         var count: usize = 0;
-        const ptr = c.zozzFloatTrackRatios(err.live(self.handle), &count) orelse return &.{};
-        return ptr[0..count];
+        const items = c.zozzFloatTrackRatios(err.live(self.handle), &count);
+        return span.of(f32, items, count);
     }
 
     /// Each keyframe's authored value, index-aligned with `ratios` —
@@ -68,16 +69,16 @@ pub const FloatTrack = struct {
     /// Borrowed like `ratios`.
     pub fn values(self: FloatTrack) []const f32 {
         var count: usize = 0;
-        const ptr = c.zozzFloatTrackValues(err.live(self.handle), &count) orelse return &.{};
-        return ptr[0..count];
+        const items = c.zozzFloatTrackValues(err.live(self.handle), &count);
+        return span.of(f32, items, count);
     }
 
     /// ozz's packed interpolation bitset, borrowed: one BIT per keyframe, so
     /// this is sized in BYTES. `interpolations` decodes it.
     pub fn steps(self: FloatTrack) []const u8 {
         var count: usize = 0;
-        const ptr = c.zozzFloatTrackSteps(err.live(self.handle), &count) orelse return &.{};
-        return ptr[0..count];
+        const items = c.zozzFloatTrackSteps(err.live(self.handle), &count);
+        return span.of(u8, items, count);
     }
 
     /// Each keyframe's interpolation mode, index-aligned with `ratios`,
@@ -171,8 +172,8 @@ fn VectorTrack(comptime Handle: type, comptime n: usize, comptime ops: VectorOps
         /// valid while the track is alive, empty for a keyframe-less track.
         pub fn ratios(self: Self) []const f32 {
             var count: usize = 0;
-            const ptr = ops.ratios(err.live(self.handle), &count) orelse return &.{};
-            return ptr[0..count];
+            const items = ops.ratios(err.live(self.handle), &count);
+            return span.of(f32, items, count);
         }
 
         /// Each keyframe's authored value, index-aligned with `ratios` —
@@ -180,16 +181,16 @@ fn VectorTrack(comptime Handle: type, comptime n: usize, comptime ops: VectorOps
         /// sample. Borrowed like `ratios`.
         pub fn values(self: Self) []const [n]f32 {
             var count: usize = 0;
-            const ptr = ops.values(err.live(self.handle), &count) orelse return &.{};
-            return ptr[0..count];
+            const items = ops.values(err.live(self.handle), &count);
+            return span.of([n]f32, items, count);
         }
 
         /// ozz's packed interpolation bitset, borrowed: one BIT per
         /// keyframe, so this is sized in BYTES. `interpolations` decodes it.
         pub fn steps(self: Self) []const u8 {
             var count: usize = 0;
-            const ptr = ops.steps(err.live(self.handle), &count) orelse return &.{};
-            return ptr[0..count];
+            const items = ops.steps(err.live(self.handle), &count);
+            return span.of(u8, items, count);
         }
 
         /// Each keyframe's interpolation mode, index-aligned with `ratios`,

@@ -218,13 +218,13 @@ one that has none. Not available:
 ## Platforms
 
 CI is preflight's (`.github/workflows/ci.yml`, generated from
-`ci/workflow.json`). Its nightly matrix runs the suite in Debug and
-ReleaseSafe on Linux x86_64 (ReleaseFast too) and aarch64, glibc; macOS
-aarch64; and Windows x86_64 and aarch64, gnu ABI; in Debug on
-`x86_64-windows-msvc`, on Linux musl, x86_64 and aarch64, and on x86_64
-FreeBSD; and on riscv64 Linux under QEMU. It compiles every target in
-`ci/workflow.json` and ReleaseSmall, and links the macOS and Windows targets
-against their SDKs.
+`ci/workflow.json`). The suite runs in Debug and ReleaseSafe on x86_64 Linux,
+where it runs in ReleaseFast too, on aarch64 macOS, and on x86_64 Windows in
+both ABIs, gnu and msvc. Nightly it runs as well in ReleaseSafe on aarch64
+Windows and on riscv64 Linux under QEMU, and in Debug on aarch64 Linux, on
+Linux musl, x86_64 and aarch64, and on x86_64 FreeBSD. A release compiles
+every target in `ci/workflow.json`, in Debug and ReleaseSmall, and links the
+macOS and Windows targets against their SDKs.
 
 ## Testing
 

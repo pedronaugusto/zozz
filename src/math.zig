@@ -1593,9 +1593,10 @@ pub const Box = struct {
         var out = invalid;
         var p = first;
         for (0..count) |_| {
+            const point = p[0..3]; // glint-ignore: P007 -- one of the count points the caller states, stride bytes apart
             for (0..3) |i| {
-                out.min[i] = @min(out.min[i], p[i]);
-                out.max[i] = @max(out.max[i], p[i]);
+                out.min[i] = @min(out.min[i], point[i]);
+                out.max[i] = @max(out.max[i], point[i]);
             }
             p = pointerStride(p, stride);
         }
@@ -1718,7 +1719,7 @@ pub fn pointerStride(ptr: anytype, stride: usize) @TypeOf(ptr) {
     comptime {
         if (@typeInfo(@TypeOf(ptr)) != .pointer) @compileError("pointerStride: ptr must be a pointer");
     }
-    return @ptrFromInt(@intFromPtr(ptr) + stride); // ozz::PointerStride, an unchecked step over a strided buffer whose stride the caller states
+    return @ptrFromInt(@intFromPtr(ptr) + stride); // glint-ignore: P007 -- ozz::PointerStride, an unchecked step over a strided buffer whose stride the caller states
 }
 
 /// Case-sensitive wildcard matching, ported straight from platform.cc's

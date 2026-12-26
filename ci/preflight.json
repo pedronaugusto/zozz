@@ -1,15 +1,36 @@
 {
-  "sources": ["src"],
-  "test_roots": ["src/zozz.zig", "src/gltf.zig"],
-  "test_dependencies": ["zozz_h", "mathref_h", "test_options", "shakedown", "airlock.testing"],
+  "site": {
+    "description": "Skeletal animation: the ozz-animation runtime and its offline builders, with glTF import",
+    "category": "graphics",
+    "license": "MIT"
+  },
+  "test_dependencies": [
+    "zozz_h",
+    "mathref_h",
+    "test_options",
+    "shakedown",
+    "airlock.testing"
+  ],
   "fuzz": {
     "parsers": [
-      "initFromMemory", "initFromFile",
-      "loadSkeleton", "loadAnimation",
-      "loadFloatTrack", "loadFloat2Track", "loadFloat3Track", "loadFloat4Track", "loadQuaternionTrack",
-      "loadRawSkeleton", "loadRawAnimation",
-      "loadRawFloatTrack", "loadRawFloat2Track", "loadRawFloat3Track", "loadRawFloat4Track", "loadRawQuaternionTrack",
-      "decodeGV4", "decodeGV4Stream"
+      "initFromMemory",
+      "initFromFile",
+      "loadSkeleton",
+      "loadAnimation",
+      "loadFloatTrack",
+      "loadFloat2Track",
+      "loadFloat3Track",
+      "loadFloat4Track",
+      "loadQuaternionTrack",
+      "loadRawSkeleton",
+      "loadRawAnimation",
+      "loadRawFloatTrack",
+      "loadRawFloat2Track",
+      "loadRawFloat3Track",
+      "loadRawFloat4Track",
+      "loadRawQuaternionTrack",
+      "decodeGV4",
+      "decodeGV4Stream"
     ]
   },
   "shipped": {
@@ -20,41 +41,34 @@
     "zig build docs -- usage": {
       "source": "examples/usage.zig",
       "region": "usage",
-      "imports": ["zozz"]
+      "imports": [
+        "zozz"
+      ]
     },
     "zig build measurements": {
-      "command": ["zig", "build", "measurements"]
+      "command": [
+        "zig",
+        "build",
+        "measurements"
+      ]
     },
     "zig build archive-versions": {
-      "command": ["zig", "build", "archive-versions"]
+      "command": [
+        "zig",
+        "build",
+        "archive-versions"
+      ]
     }
   },
-  "binary": ["patches/**/*.patch"],
-  "extra_checks": [
-    ["zig", "build", "check-consumer"],
-    ["zig", "build", "check-coverage"],
-    ["zig", "build", "check-alignment"],
-    ["zig", "build", "check-comments"],
-    ["zig", "build", "check-ignored"],
-    ["zig", "build", "check-mathref"],
-    ["zig", "build", "check-numbers"]
+  "binary": [
+    "patches/**/*.patch"
   ],
-  "glint_paths": ["src", "examples", "ci", "build.zig"]
-,
-  "glint": {
-    "rules": [
-      {"id": "P003", "level": "gate"},
-      {"id": "Z026", "level": "gate"},
-      {"id": "A001", "level": "gate"},
-      {"id": "A004", "level": "gate"},
-      {"id": "A007", "level": "gate"},
-      {"id": "A008", "level": "gate"},
-      {"id": "A009", "level": "gate"},
-      {"id": "A011", "level": "gate"},
-      {"id": "A012", "level": "gate"},
-      {"id": "A013", "level": "gate"},
-      {"id": "A015", "level": "gate"},
-      {"id": "A021", "level": "gate"}
-    ]
-  }
+  "checks": [
+    "check-coverage",
+    "check-alignment",
+    "check-comments",
+    "check-ignored",
+    "check-mathref",
+    "check-numbers"
+  ]
 }

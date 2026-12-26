@@ -316,6 +316,7 @@ test {
     _ = @import("options_test.zig");
     _ = @import("importer_test.zig");
     _ = @import("concurrency_test.zig");
+    _ = @import("span.zig");
 
     // Test-only: this one @cImport-s the C header. Reached from a test block
     // and nowhere else, so a normal build never analyses it and the shipped
@@ -409,7 +410,7 @@ test "version reporting is wired up" {
     // a literal here that a release bump would leave behind.
     var buf: [32]u8 = undefined;
     const reported = try std.mem.print(&buf, "{f}", .{version()});
-    try std.testing.expectEqualStrings(options.version, reported);
+    try std.testing.expectEqualStrings(options.zozz_version, reported);
 
     // The ozz pinned in docs/design.md. Asserting the minor alone let a
     // MAJOR bump through, and a major bump is the one that changes everything

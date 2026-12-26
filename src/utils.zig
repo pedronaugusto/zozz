@@ -71,7 +71,7 @@ pub fn iterateJointsDepthFirst(
         skeleton.handle,
         from,
         &Trampoline.call,
-        @ptrCast(context), // the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        @ptrCast(context), // glint-ignore: P007 -- the caller's context as the C side's opaque user pointer, read back only by the trampoline
     ));
 }
 
@@ -98,7 +98,7 @@ pub fn iterateJointsDepthFirstReverse(
     try err.check(failure, .skeleton_iterate_joints_depth_first_reverse, c.zozzSkeletonIterateJointsDepthFirstReverse(
         skeleton.handle,
         &Trampoline.call,
-        @ptrCast(context), // the caller's context as the C side's opaque user pointer, read back only by the trampoline
+        @ptrCast(context), // glint-ignore: P007 -- the caller's context as the C side's opaque user pointer, read back only by the trampoline
     ));
 }
 

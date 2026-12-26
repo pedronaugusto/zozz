@@ -1,5 +1,13 @@
 {
+  "profile": "strict",
+  "rules": [
+    { "id": "A004", "level": "gate" },
+    { "id": "P003", "level": "gate" }
+  ],
   "seams": [
+    { "file": "src/c.zig", "rules": ["P007"], "reason": "the C boundary: every extern ffi/*.h declares, each held to its header by src/abi_test.zig" },
+    { "file": "src/span.zig", "rules": ["P007"], "reason": "the one place a pointer and count from the C boundary become a slice" },
+    { "file": "src/memory.zig", "rules": ["P007"], "reason": "ozz's allocator hook over a std.mem.Allocator: a block's header is the one allocate wrote in front of it" },
     { "file": "src/file.zig", "rules": ["A009"], "reason": "the one read of a file load: an .ozz image bounded by the caller's Limit, which the loader then parses" }
   ]
 }
