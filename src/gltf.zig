@@ -82,6 +82,7 @@ pub const Object = struct {
     pub const none: Object = .{};
 };
 
+/// How finely a glTF clip is sampled, and how large it may grow.
 pub const AnimationOptions = struct {
     /// Keys a second a cubic spline is sampled at; ozz interpolates between
     /// keys linearly. glTF states no frame rate.

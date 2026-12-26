@@ -14,6 +14,9 @@ pub const TimeMode = enum {
     loop,
 };
 
+/// A compressed clip: one track of translations, rotations and scales per
+/// joint, over a duration. `SamplingJob` reads it at a ratio of that duration,
+/// which `ratioAt` gives for a time in seconds.
 pub const Animation = struct {
     handle: ?*c.Animation,
 

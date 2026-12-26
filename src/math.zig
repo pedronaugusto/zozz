@@ -39,12 +39,15 @@ pub const SoaQuaternion = c.SoaQuaternion;
 /// `soaBlocks` sizes the array.
 pub const SoaTransform = c.SoaTransform;
 
+/// No translation, no rotation, a scale of 1: the rest pose of a joint that
+/// stands on its parent.
 pub const transform_identity: Transform = .{
     .translation = .{ 0, 0, 0 },
     .rotation = .{ 0, 0, 0, 1 },
     .scale = .{ 1, 1, 1 },
 };
 
+/// The matrix that moves nothing, column by column as `Mat4` stores it.
 pub const mat4_identity: Mat4 = .{ .m = .{
     1, 0, 0, 0,
     0, 1, 0, 0,

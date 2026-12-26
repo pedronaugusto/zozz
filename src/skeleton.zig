@@ -19,6 +19,8 @@ pub const no_parent = c.no_parent;
 /// Re-exported from `c.zig` for the same reason as `no_parent`.
 pub const max_joints = c.max_joints;
 
+/// The joints of a character: their hierarchy, names and rest pose. Read-only
+/// once built or loaded, so any number of threads may sample with one.
 pub const Skeleton = struct {
     handle: ?*c.Skeleton,
 

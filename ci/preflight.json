@@ -41,9 +41,7 @@
     "zig build docs -- usage": {
       "source": "examples/usage.zig",
       "region": "usage",
-      "imports": [
-        "zozz"
-      ]
+      "want_import": false
     },
     "zig build measurements": {
       "command": [

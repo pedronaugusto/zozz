@@ -383,18 +383,22 @@ pub fn saveFloatTrackToFile(track: FloatTrack, io: std.Io, dir: std.Io.Dir, sub_
     return saveToFile(FloatTrack, OArchive.saveFloatTrack, track, io, dir, sub_path, level, .float_track_save_file, failure);
 }
 
+/// Writes a float2 track, as `saveFloatTrackToFile` does its own.
 pub fn saveFloat2TrackToFile(track: Float2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(Float2Track, OArchive.saveFloat2Track, track, io, dir, sub_path, level, .float2_track_save_file, failure);
 }
 
+/// Writes a float3 track, as `saveFloatTrackToFile` does its own.
 pub fn saveFloat3TrackToFile(track: Float3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(Float3Track, OArchive.saveFloat3Track, track, io, dir, sub_path, level, .float3_track_save_file, failure);
 }
 
+/// Writes a float4 track, as `saveFloatTrackToFile` does its own.
 pub fn saveFloat4TrackToFile(track: Float4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(Float4Track, OArchive.saveFloat4Track, track, io, dir, sub_path, level, .float4_track_save_file, failure);
 }
 
+/// Writes a quaternion track, as `saveFloatTrackToFile` does its own.
 pub fn saveQuaternionTrackToFile(track: QuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(QuaternionTrack, OArchive.saveQuaternionTrack, track, io, dir, sub_path, level, .quaternion_track_save_file, failure);
 }
@@ -408,26 +412,32 @@ pub fn saveRawSkeletonToFile(raw: RawSkeleton, io: std.Io, dir: std.Io.Dir, sub_
     return saveToFile(RawSkeleton, OArchive.saveRawSkeleton, raw, io, dir, sub_path, level, .raw_skeleton_save_file, failure);
 }
 
+/// Writes a clip that is not built yet, for `RawAnimation.initFromFile` to read.
 pub fn saveRawAnimationToFile(raw: RawAnimation, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawAnimation, OArchive.saveRawAnimation, raw, io, dir, sub_path, level, .raw_animation_save_file, failure);
 }
 
+/// Writes the keyframes of a float track, for `RawFloatTrack.initFromFile` to read.
 pub fn saveRawFloatTrackToFile(raw: RawFloatTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawFloatTrack, OArchive.saveRawFloatTrack, raw, io, dir, sub_path, level, .raw_float_track_save_file, failure);
 }
 
+/// Writes the keyframes of a float2 track, for `RawFloat2Track.initFromFile` to read.
 pub fn saveRawFloat2TrackToFile(raw: RawFloat2Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawFloat2Track, OArchive.saveRawFloat2Track, raw, io, dir, sub_path, level, .raw_float2_track_save_file, failure);
 }
 
+/// Writes the keyframes of a float3 track, for `RawFloat3Track.initFromFile` to read.
 pub fn saveRawFloat3TrackToFile(raw: RawFloat3Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawFloat3Track, OArchive.saveRawFloat3Track, raw, io, dir, sub_path, level, .raw_float3_track_save_file, failure);
 }
 
+/// Writes the keyframes of a float4 track, for `RawFloat4Track.initFromFile` to read.
 pub fn saveRawFloat4TrackToFile(raw: RawFloat4Track, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawFloat4Track, OArchive.saveRawFloat4Track, raw, io, dir, sub_path, level, .raw_float4_track_save_file, failure);
 }
 
+/// Writes the keyframes of a quaternion track, for `RawQuaternionTrack.initFromFile` to read.
 pub fn saveRawQuaternionTrackToFile(raw: RawQuaternionTrack, io: std.Io, dir: std.Io.Dir, sub_path: []const u8, level: airlock.Level, failure: *err.Failure) SaveError!airlock.Reached {
     return saveToFile(RawQuaternionTrack, OArchive.saveRawQuaternionTrack, raw, io, dir, sub_path, level, .raw_quaternion_track_save_file, failure);
 }

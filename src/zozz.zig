@@ -120,8 +120,11 @@ pub const Endianness = archive_mod.Endianness;
 pub const nativeEndianness = archive_mod.nativeEndianness;
 pub const OArchive = archive_mod.OArchive;
 pub const IArchive = archive_mod.IArchive;
-/// How durable a file save is asked to be, and what it reached.
+/// How much of a saved file a power cut may not take, airlock's `Level`:
+/// `.none` syncs nothing, `.data` the contents and the name.
 pub const Level = airlock.Level;
+/// What the file system did of the `Level` it was asked for, airlock's
+/// `Reached`: less than asked where it refuses a sync.
 pub const Reached = airlock.Reached;
 pub const SaveError = archive_mod.SaveError;
 pub const saveSkeletonToFile = archive_mod.saveSkeletonToFile;
@@ -205,6 +208,7 @@ pub fn buildFeatures() c.BuildFeatures {
 // Versions
 //=============================================================================
 
+/// A version as three numbers, printed `1.2.3` by `{f}`.
 pub const Version = struct {
     major: u8,
     minor: u8,

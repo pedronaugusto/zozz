@@ -714,6 +714,7 @@ const public_headers = [_][]const u8{
 /// directory is not reproducible from the manifest alone.
 const example_sources = [_][]const u8{
     "examples/usage.zig",
+    "examples/frame.zig",
 };
 
 /// The repository checks: each is built, its tests run, then it runs over the

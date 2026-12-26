@@ -416,7 +416,9 @@ pub const RawAnimation = struct {
 /// rather than redefined, the way `math.Transform` is — a second definition
 /// is a second layout to keep in step with the header.
 pub const TranslationKey = c.RawTranslationKey;
+/// A rotation (x, y, z, w) at a time of the clip, in seconds.
 pub const RotationKey = c.RawRotationKey;
+/// A scale along x, y and z at a time of the clip, in seconds.
 pub const ScaleKey = c.RawScaleKey;
 
 /// One keyframe of `RawAnimation.sampleTrackModelSpace`: `time` in the

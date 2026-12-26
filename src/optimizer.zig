@@ -143,6 +143,8 @@ pub const FixedRateSamplingTime = struct {
 // to hold).
 //=============================================================================
 
+/// Turns a clip into what it adds to a pose, for a `BlendingJob`'s additive
+/// layers: every key becomes its difference from a reference pose.
 pub const AdditiveAnimationBuilder = struct {
     /// Builds a delta animation from `input` using its own first frame as
     /// the reference pose, per joint. `output` must be distinct from
@@ -176,6 +178,8 @@ pub const AdditiveAnimationBuilder = struct {
 /// Which pose an extracted motion component is measured against.
 pub const MotionReference = c.MotionReference;
 
+/// What `MotionExtractor` takes out of the root joint, for its translation or for
+/// its rotation, and what it leaves in the clip.
 pub const MotionSettings = struct {
     /// Extract the X, Y, Z components respectively (translation: axes;
     /// rotation: decomposed pitch/yaw/roll about X/Y/Z).

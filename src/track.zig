@@ -12,6 +12,9 @@ const err = @import("error.zig");
 const file = @import("file.zig");
 const span = @import("span.zig");
 
+/// A value that changes over a clip and is no joint's: a blend weight, a light's
+/// intensity. Sampled at a ratio of 0 to 1; `TrackTriggering` finds where it
+/// crosses a threshold.
 pub const FloatTrack = struct {
     handle: ?*c.FloatTrack,
 
@@ -201,6 +204,7 @@ fn VectorTrack(comptime Handle: type, comptime n: usize, comptime ops: VectorOps
     };
 }
 
+/// A track of two floats, as a texture's offset.
 pub const Float2Track = VectorTrack(c.Float2Track, 2, .{
     .call = "float2_track",
     .loadMemory = c.zozzFloat2TrackLoadMemory,
@@ -213,6 +217,8 @@ pub const Float2Track = VectorTrack(c.Float2Track, 2, .{
     .steps = c.zozzFloat2TrackSteps,
 });
 
+/// A track of three floats, as a position: what `MotionExtractor` puts a root's
+/// translation in.
 pub const Float3Track = VectorTrack(c.Float3Track, 3, .{
     .call = "float3_track",
     .loadMemory = c.zozzFloat3TrackLoadMemory,
@@ -225,6 +231,8 @@ pub const Float3Track = VectorTrack(c.Float3Track, 3, .{
     .steps = c.zozzFloat3TrackSteps,
 });
 
+/// A track of four floats, as a colour with alpha. For a rotation,
+/// `QuaternionTrack` interpolates the short way round.
 pub const Float4Track = VectorTrack(c.Float4Track, 4, .{
     .call = "float4_track",
     .loadMemory = c.zozzFloat4TrackLoadMemory,

@@ -7,6 +7,7 @@ const std = @import("std");
 const aegis = @import("aegis");
 const c = @import("c.zig");
 
+/// Why a call was refused, one error for each C result but success.
 pub const Error = error{
     /// The path could not be opened for reading.
     FileNotFound,

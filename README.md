@@ -2,96 +2,54 @@
 
 [![CI](https://github.com/pedronaugusto/zozz/actions/workflows/ci.yml/badge.svg)](https://github.com/pedronaugusto/zozz/actions/workflows/ci.yml)
 
-Zig bindings for the [ozz-animation](https://github.com/guillaumeblanc/ozz-animation)
-runtime: load a skeleton and a clip, sample, blend, apply IK, skin a mesh, and
-build those assets offline. Upstream ozz `0.17.0` is a pinned dependency, built
-with only the defect fixes in `patches/ozz` applied, and reached through a C ABI
-of this package's own, with a Zig wrapper over it.
+zozz plays skeletal animation in Zig: load a skeleton and a clip, sample,
+blend, apply IK, skin a mesh, and build those assets offline. It binds
+[ozz-animation](https://github.com/guillaumeblanc/ozz-animation) `0.17.0`, a
+pinned dependency built with only the defect fixes in `patches/ozz` applied,
+through a C ABI of this package's own.
+
+Requires Zig 0.17.1.
 
 ## Usage
 
-A region of [`examples/usage.zig`](examples/usage.zig), which the tests build
-and run; the gate fails when this file and that example differ.
+A skeleton of two joints and a clip that moves it, built, sampled and placed.
+[`examples/usage.zig`](examples/usage.zig) is this program, and the gate fails
+when the two differ; [`examples/frame.zig`](examples/frame.zig) is a whole
+frame, from `.ozz` files to a skinning matrix. The tests build and run both.
 
 <!-- BEGIN GENERATED zig build docs -- usage -->
 ```zig
+const std = @import("std");
 const zozz = @import("zozz");
 
-// Every call that can fail takes a `Failure`, which a refusal leaves
-// holding the entry point that refused and the result it gave.
-var failure: zozz.Failure = .{};
-try zozz.setAllocator(gpa, &failure);
-// Runs last, and can fail: restoring ozz's own allocator is refused while
-// blocks this one produced are still live.
-defer zozz.resetAllocator(&failure) catch |e| std.debug.panic("zozz: {s}", .{@errorName(e)});
+pub fn main(init: std.process.Init) !void {
+    var failure: zozz.Failure = .{};
+    var raw_skeleton = try zozz.RawSkeleton.init(&failure);
+    defer raw_skeleton.deinit();
+    const root = try raw_skeleton.addJoint(null, "root", zozz.transform_identity, &failure);
+    _ = try raw_skeleton.addJoint(root, "head", zozz.transform_identity, &failure);
+    var skeleton = try raw_skeleton.build(&failure);
+    defer skeleton.deinit();
 
-// A handle is destroyed through a pointer, so it is a `var`: `deinit`
-// nulls it, which makes a second destroy a no-op and a use after it a
-// checked panic rather than a read of freed memory.
-// A file is read through `io`, and one over the limit given is refused
-// before ozz parses a byte of it.
-var skeleton = try zozz.Skeleton.initFromFile(gpa, io, std.Io.Dir.cwd(), "skeleton.ozz", .fromRaw(64 << 20), &failure);
-defer skeleton.deinit();
+    // Two seconds: the root moves 4 along x, the head stays 1 above it.
+    var raw_clip = try zozz.RawAnimation.init(2, 2.0, "walk", &failure);
+    defer raw_clip.deinit();
+    try raw_clip.pushTranslation(0, 0.0, .{ 0, 0, 0 }, &failure);
+    try raw_clip.pushTranslation(0, 2.0, .{ 4, 0, 0 }, &failure);
+    try raw_clip.pushTranslation(1, 0.0, .{ 0, 1, 0 }, &failure);
+    var clip = try raw_clip.build(0, &failure);
+    defer clip.deinit();
+    var context = try zozz.SamplingContext.initForSkeleton(skeleton, &failure);
+    defer context.deinit();
 
-var clip = try zozz.Animation.initFromFile(gpa, io, std.Io.Dir.cwd(), "walk.ozz", .fromRaw(64 << 20), &failure);
-defer clip.deinit();
-
-// The caller owns the pose. It can be a stack array, an arena slice, or a
-// sub-range of a batch; `soaBlocks` says how long it has to be.
-const blocks = try zozz.soaBlocks(skeleton.numJoints(), &failure);
-const pose = try gpa.alloc(zozz.SoaTransform, blocks);
-defer gpa.free(pose);
-
-var context = try zozz.SamplingContext.initForSkeleton(skeleton, &failure);
-defer context.deinit();
-
-// Per frame:
-try skeleton.restPoseSoa(pose, &failure);
-try (zozz.SamplingJob{
-    .animation = clip,
-    .context = context,
-    // `.loop` wraps in both directions; `.clamp` holds the end poses.
-    .ratio = clip.ratioAt(time_seconds, .loop),
-    .out = pose,
-}).run(&failure);
-
-// Either read local transforms out...
-const locals = try gpa.alloc(zozz.Transform, skeleton.numJoints());
-defer gpa.free(locals);
-try zozz.pose.toLocalTransforms(pose, locals, &failure);
-
-// ...or flatten the hierarchy to model space. Note the 16-byte alignment.
-const models = try gpa.alignedAlloc(zozz.Mat4, .@"16", skeleton.numJoints());
-defer gpa.free(models);
-try (zozz.LocalToModelJob{
-    .skeleton = skeleton,
-    .locals = pose,
-    .root = null,
-    .out = models,
-}).run(&failure);
-
-// Blending takes the same spans and allocates nothing per call. `walk`
-// and `run` here are two more poses, sampled the same way as `pose`.
-const walk = try gpa.alloc(zozz.SoaTransform, blocks);
-defer gpa.free(walk);
-const run = try gpa.alloc(zozz.SoaTransform, blocks);
-defer gpa.free(run);
-const rest = try gpa.alloc(zozz.SoaTransform, blocks);
-defer gpa.free(rest);
-@memcpy(walk, pose);
-@memcpy(run, pose);
-try skeleton.restPoseSoa(rest, &failure);
-try (zozz.BlendingJob{
-    .layers = &.{ zozz.blending.layer(0.5, walk), zozz.blending.layer(0.5, run) },
-    .rest_pose = rest,
-    .out = pose,
-}).run(&failure);
-
-// A joint's skinning matrix is its model matrix times its inverse bind
-// pose — the inverse of where the joint sat when the mesh was authored.
-const joint = 1;
-const inverse_bind = zozz.math.mat4.invert(models[joint], null);
-const skinning = zozz.math.mat4.mul(models[joint], inverse_bind);
+    var pose: [1]zozz.SoaTransform = undefined; // four joints to a block
+    var models: [2]zozz.Mat4 align(16) = undefined;
+    try (zozz.SamplingJob{ .animation = clip, .context = context, .ratio = clip.ratioAt(0.5, .loop), .out = &pose }).run(&failure);
+    try (zozz.LocalToModelJob{ .skeleton = skeleton, .locals = &pose, .root = null, .out = &models }).run(&failure);
+    var stdout = std.Io.File.stdout().writer(init.io, &.{});
+    const head = models[1].m[12..14]; // the matrix's last column
+    try stdout.interface.print("half a second in, the head is at x {d:.2}, y {d:.2}\n", .{ head[0], head[1] });
+}
 ```
 <!-- END GENERATED -->
 
@@ -113,7 +71,7 @@ Forward `optimize` as shown: zozz does not turn on Zig's C sanitizer for you,
 so a mismatched build mode is a size difference rather than a link failure, but
 a Debug library inside a release executable is still not what you meant. ozz
 is a dependency of zozz pinned by hash: Zig fetches its whole repository once,
-its samples' media included, which is most of it. Zig `0.17.1` or newer.
+its samples' media included, which is most of it.
 
 ## The API
 
@@ -235,9 +193,9 @@ zig build test-c        # the C header on its own, no Zig in the picture
 bay probe               # each invariant in ci/probes/, mutated, must fail
 ```
 
-The suite runs in seven arms (under the C sanitizer, as a consumer builds it,
-with the asserts flipped, with each optional half and both, and on ozz's scalar
-SIMD backend) and builds its assets at test time through ozz's own offline
+The suite runs in five arms (under the C sanitizer, as a consumer builds it,
+with the asserts flipped, with `-Doptions`, and on ozz's scalar SIMD backend),
+the glTF import's beside them, and builds its assets at test time through ozz's own offline
 builders, so it ships no third-party clips. `-Dsanitize_c=true` skips the
 truncated-archive test, for an upstream null-pointer member access
 docs/design.md records. `bay dev bench` times each binding beside the same ozz

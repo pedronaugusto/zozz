@@ -95,6 +95,8 @@ could not express, so a port has the reason and not only the diff.
 - Development runs under preflight's gate (`bay test`), with every check a Zig
   program under `ci/`; the shell scripts, `ci/run.sh` and its pre-push hook are
   gone. `zig build recon -- <Class>` replaces `tools/recon.sh`.
+- Every public name has a doc comment. The README's example is a whole program
+  that prints what it computed; what it showed before is `examples/frame.zig`.
 - `BINDING.md`, `UPSTREAM.md` and the four files under `docs/` are one
   `docs/design.md`. The README's archive-version table moved into its Scope
   section, and its Platforms section says what preflight's matrix runs.

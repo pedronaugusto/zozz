@@ -14,6 +14,8 @@ const std = @import("std");
 const c = @import("c.zig");
 const err = @import("error.zig");
 
+/// What the program should do once its command line is parsed: go on, or exit
+/// with success (after `--help` or `--version`) or with failure.
 pub const ParseResult = c.OptionsParseResult;
 
 /// A caller-owned option parser. Options are registered with one before
@@ -126,6 +128,7 @@ fn optionRestoreDefault(handle: *c.Option, failure: *err.Failure) err.Error!void
     try err.check(failure, .option_restore_default, c.zozzOptionRestoreDefault(handle));
 }
 
+/// A command-line option that holds an integer: `--name=3`.
 pub const IntOption = struct {
     handle: ?*c.Option,
 
@@ -172,6 +175,7 @@ pub const IntOption = struct {
     }
 };
 
+/// A command-line option that holds a float: `--name=0.5`.
 pub const FloatOption = struct {
     handle: ?*c.Option,
 
@@ -216,6 +220,7 @@ pub const FloatOption = struct {
     }
 };
 
+/// A command-line switch: `--name` or `--noname`, or `--name=false`.
 pub const BoolOption = struct {
     handle: ?*c.Option,
 
@@ -260,6 +265,8 @@ pub const BoolOption = struct {
     }
 };
 
+/// A command-line option that holds text, borrowed from the arguments it was
+/// parsed from.
 pub const StringOption = struct {
     handle: ?*c.Option,
 

@@ -26,9 +26,14 @@ pub const Interpolation = c.TrackInterpolation;
 /// than redefined — a second definition is a second layout to keep in step
 /// with the header.
 pub const FloatKeyframe = c.RawFloatKeyframe;
+/// A keyframe of a `RawFloat2Track`: how it goes to the next, its ratio, its
+/// value.
 pub const Float2Keyframe = c.RawFloat2Keyframe;
+/// A keyframe of a `RawFloat3Track`, laid out as the float2 one.
 pub const Float3Keyframe = c.RawFloat3Keyframe;
+/// A keyframe of a `RawFloat4Track`, laid out as the float2 one.
 pub const Float4Keyframe = c.RawFloat4Keyframe;
+/// A keyframe of a `RawQuaternionTrack`; the value is (x, y, z, w).
 pub const QuaternionKeyframe = c.RawQuaternionKeyframe;
 
 //=============================================================================
@@ -37,6 +42,7 @@ pub const QuaternionKeyframe = c.RawQuaternionKeyframe;
 
 pub const FloatTrack = track.FloatTrack;
 
+/// The keyframes of a `FloatTrack` before it is built: one float at each ratio.
 pub const RawFloatTrack = struct {
     handle: ?*c.RawFloatTrack,
 
@@ -139,6 +145,7 @@ pub const RawFloatTrack = struct {
 
 pub const Float2Track = track.Float2Track;
 
+/// The keyframes of a `Float2Track` before it is built: two floats at each ratio.
 pub const RawFloat2Track = struct {
     handle: ?*c.RawFloat2Track,
 
@@ -221,6 +228,7 @@ pub const RawFloat2Track = struct {
 
 pub const Float3Track = track.Float3Track;
 
+/// The keyframes of a `Float3Track` before it is built: three floats at each ratio.
 pub const RawFloat3Track = struct {
     handle: ?*c.RawFloat3Track,
 
@@ -303,6 +311,7 @@ pub const RawFloat3Track = struct {
 
 pub const Float4Track = track.Float4Track;
 
+/// The keyframes of a `Float4Track` before it is built: four floats at each ratio.
 pub const RawFloat4Track = struct {
     handle: ?*c.RawFloat4Track,
 
@@ -385,6 +394,7 @@ pub const RawFloat4Track = struct {
 
 pub const QuaternionTrack = track.QuaternionTrack;
 
+/// The keyframes of a `QuaternionTrack` before it is built: a rotation at each ratio.
 pub const RawQuaternionTrack = struct {
     handle: ?*c.RawQuaternionTrack,
 
