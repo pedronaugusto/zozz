@@ -1,0 +1,150 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Pedro Augusto <16762743+pedronaugusto@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 14:23:15 +0000
+Subject: [PATCH 10/10] Build iframes in time bounded by the keys, not the
+ duration
+
+BuildIFrames made one pass per iframe_interval of the duration, and each
+pass read the keys again from the first. Nothing relates a raw animation's
+duration to its number of keys: one with a few keys and a duration of 2e9
+seconds took 4e9 passes at an interval of half a second, so an archive of a
+few hundred bytes could hold its host in the builder for hours.
+
+The keys are sorted by the time they are needed, so an iframe now completes
+the entries of the one before it, and the builder moves straight to the
+first iframe that holds the next key. An iframe with no new key was already
+dropped, so what is built is the same.
+
+Evidence: zozz's fuzz property, building a raw animation it loaded, ran past
+its limit in BuildIFrames. The two versions built the same iframes, byte for
+byte, for 60000 random clips. With 72 keys and an interval of half a second,
+1e7 seconds took 4962 ms before and 0.008 ms after; 4 seconds, 0.004 ms and
+0.002 ms (all measured, 2026-12-27).
+---
+ src/animation/offline/animation_builder.cc | 102 ++++++++++-----------
+ 1 file changed, 47 insertions(+), 55 deletions(-)
+
+diff --git a/src/animation/offline/animation_builder.cc b/src/animation/offline/animation_builder.cc
+index cddc06b..ff960f8 100644
+--- a/src/animation/offline/animation_builder.cc
++++ b/src/animation/offline/animation_builder.cc
+@@ -333,43 +333,6 @@ ozz::vector<float> BuildTimePoints(
+   return timepoints;
+ }
+ 
+-struct BuilderIFrame {
+-  ozz::vector<byte> entries;
+-  size_t last;
+-};
+-
+-template <typename _SortingKey>
+-BuilderIFrame BuildIFrame(const ozz::span<_SortingKey>& _src, float _time,
+-                          size_t _num_soa_tracks) {
+-  BuilderIFrame iframe;
+-
+-  // Initialize vector with initial cached keys at t=0. Due to sorting, they
+-  // are the 2nd set keyframes, hence starting from _num_soa_tracks.
+-  const uint32_t num_entries = static_cast<uint32_t>(_num_soa_tracks);
+-  ozz::vector<uint32_t> entries(num_entries);
+-
+-  // The loop can end as soon as it finds a key greater that _time. It
+-  // will mean that all the keys lower than _time have been processed, meaning
+-  // all cache entries are up to date.
+-  for (size_t i = 0, end = _src.size();
+-       i < end && _src[i].prev_key_time <= _time; ++i) {
+-    // Stores the last key found for this track.
+-    entries[_src[i].track] = static_cast<uint32_t>(i);
+-    iframe.last = i;
+-  }
+-  assert(iframe.last >= _num_soa_tracks * 2 - 1);
+-
+-  // Compress buffer.
+-  // Entries is a multiple of 4 (number os soa tracks).
+-  const size_t worst_size = ozz::ComputeGV4WorstBufferSize(make_span(entries));
+-  iframe.entries.resize(worst_size);
+-  auto remain =
+-      ozz::EncodeGV4Stream(make_span(entries), make_span(iframe.entries));
+-  iframe.entries.resize(iframe.entries.size() - remain.size_bytes());
+-
+-  return iframe;
+-}
+-
+ struct BuilderIFrames {
+   ozz::vector<byte> entries;
+   ozz::vector<uint32_t> desc;
+@@ -389,28 +352,57 @@ BuilderIFrames BuildIFrames(const ozz::span<_SortingKey>& _src,
+ 
+   const size_t iframes_divs =
+       static_cast<size_t>(math::Max(1.f, _duration / _interval));
+-  for (size_t i = 0; i < iframes_divs; ++i) {
+-    const float time = _duration * (i + 1) / iframes_divs;
+-    const auto& iframe = BuildIFrame(_src, time, _num_soa_tracks);
+-
+-    // Don't need to add an iframe for the first set of keyframes.
+-    if (iframe.last <= _num_soa_tracks * 2 - 1) {
+-      continue;
++  const auto iframe_time = [_duration, iframes_divs](size_t _div) {
++    return _duration * (_div + 1) / iframes_divs;
++  };
++
++  // The last key found for each track, up to the current iframe's time. Keys
++  // are sorted by prev_key_time, so an iframe completes the previous one's.
++  ozz::vector<uint32_t> entries(_num_soa_tracks);
++  ozz::vector<byte> compressed;
++  size_t next = 0;  // First key that isn't in entries yet.
++  for (size_t div = 0; div < iframes_divs;) {
++    const float time = iframe_time(div);
++    for (; next < _src.size() && _src[next].prev_key_time <= time; ++next) {
++      entries[_src[next].track] = static_cast<uint32_t>(next);
+     }
+-
+-    // Don't need to append an iframe if there's not enough keyframes between
+-    // two iframes.
+-    if (!iframes.desc.empty() && iframe.last <= iframes.desc.back()) {
+-      continue;
++    assert(next >= _num_soa_tracks * 2);
++    const size_t last = next - 1;
++
++    // Don't need to add an iframe for the first set of keyframes, nor if
++    // there's not enough keyframes between two iframes.
++    if (last > _num_soa_tracks * 2 - 1 &&
++        (iframes.desc.empty() || last > iframes.desc.back())) {
++      // Pushes offset.
++      iframes.desc.push_back(static_cast<uint32_t>(iframes.entries.size()));
++      iframes.desc.push_back(static_cast<uint32_t>(last));
++
++      // Pushes compressed data.
++      // Entries is a multiple of 4 (number of soa tracks).
++      compressed.resize(ozz::ComputeGV4WorstBufferSize(make_span(entries)));
++      const auto remain =
++          ozz::EncodeGV4Stream(make_span(entries), make_span(compressed));
++      iframes.entries.insert(iframes.entries.end(), compressed.begin(),
++                             compressed.end() - remain.size_bytes());
+     }
+ 
+-    // Pushes offset.
+-    iframes.desc.push_back(static_cast<uint32_t>(iframes.entries.size()));
+-    iframes.desc.push_back(static_cast<uint32_t>(iframe.last));
++    // Any later iframe would hold the same keys.
++    if (next == _src.size()) {
++      break;
++    }
+ 
+-    // Pushes compressed data.
+-    iframes.entries.insert(iframes.entries.end(), iframe.entries.begin(),
+-                           iframe.entries.end());
++    // Moves to the first iframe that holds the next key. The number of
++    // iframes comes from the duration, which nothing relates to the number of
++    // keys: walking them one by one could take billions of iterations.
++    size_t end = iframes_divs;
++    for (++div; div < end;) {
++      const size_t mid = div + (end - div) / 2;
++      if (_src[next].prev_key_time <= iframe_time(mid)) {
++        end = mid;
++      } else {
++        div = mid + 1;
++      }
++    }
+   }
+ 
+   // Computes actual interval (duration ratio) between iframes.

@@ -654,6 +654,32 @@ test "builder: an iframe interval builds iframes, and a clip sampled by seeking 
     }
 }
 
+test "builder: a clip's length costs its iframes nothing, only its keys do" {
+    var failure: err.Failure = .{};
+    // Sixty years of clip and three keys: an iframe every half second is
+    // four thousand million of them, of which one holds a key the first
+    // does not.
+    const duration = 0x1p31;
+    var raw_anim = try RawAnimation.init(1, duration, null, &failure);
+    defer raw_anim.deinit();
+    for ([_]f32{ 0, duration / 2.0, duration }, 0..) |time, k| {
+        try raw_anim.pushTranslation(0, time, .{ @floatFromInt(k), 0, 0 }, &failure);
+    }
+    var clip = try raw_anim.build(0.5, &failure);
+    defer clip.deinit();
+    try std.testing.expectEqual(@as(usize, 2), (try clip.keyframesCtrl(.translation, &failure)).num_iframe_desc);
+
+    var context = try sampling_mod.SamplingContext.init(1, &failure);
+    defer context.deinit();
+    var pose: [1]math.SoaTransform = undefined;
+    var locals: [1]math.Transform = undefined;
+    for ([_]f32{ 1.0, 0.25, 0.75 }, [_]f32{ 2, 0.5, 1.5 }) |ratio, x| {
+        try (sampling_mod.SamplingJob{ .animation = clip, .context = context, .ratio = ratio, .out = &pose }).run(&failure);
+        try pose_mod.toLocalTransforms(&pose, &locals, &failure);
+        try std.testing.expectApproxEqAbs(x, locals[0].translation[0], 1e-2);
+    }
+}
+
 test "builder: an iframe interval that is not a finite, non-negative span of the clip is refused" {
     var failure: err.Failure = .{};
     var raw_anim = try RawAnimation.init(1, 4.0, null, &failure);

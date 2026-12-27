@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Pedro Augusto <16762743+pedronaugusto@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 22:24:25 +0000
-Subject: [PATCH 2/9] Report a refused allocation instead of writing through it
+Subject: [PATCH 02/10] Report a refused allocation instead of writing through
+ it
 
 Upstream ozz writes through every allocation it makes without checking it.
 Skeleton::Allocate, Animation::Allocate and Track::Allocate build spans over

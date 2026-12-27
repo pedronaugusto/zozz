@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Pedro Augusto <16762743+pedronaugusto@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 22:24:30 +0000
-Subject: [PATCH 6/9] Refuse a raw track keyframe's unknown mode
+Subject: [PATCH 06/10] Refuse a raw track keyframe's unknown mode
 
 A raw track's keyframe stores its interpolation as one byte, and Load cast
 whatever byte the archive held to RawTrackInterpolation::Value: a value

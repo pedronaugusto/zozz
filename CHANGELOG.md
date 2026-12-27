@@ -161,6 +161,11 @@ could not express, so a port has the reason and not only the diff.
   ozz's assert, or with asserts off built the NaN into the clip.
   `validate` is false for it now, and `build` `InvalidData`
   (`patches/ozz/0009`).
+- Building a raw animation with an iframe interval took a pass over its keys
+  per interval of its duration, and an archive can claim any duration: a few
+  hundred bytes could hold a host in `RawAnimation.build` for hours. The time
+  is bounded by the keys now, and what is built is the same
+  (`patches/ozz/0010`).
 - `decodeGV4` and `decodeGV4Stream` read past the bytes they were given:
   they checked only the minimum size, then let ozz's decoder read the length
   a group's first byte claims plus the three bytes it loads past every group,

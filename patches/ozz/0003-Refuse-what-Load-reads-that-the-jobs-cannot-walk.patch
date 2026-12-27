@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Pedro Augusto <16762743+pedronaugusto@users.noreply.github.com>
 Date: Mon, 21 Dec 2026 22:24:26 +0000
-Subject: [PATCH 3/9] Refuse what Load reads that the jobs cannot walk
+Subject: [PATCH 03/10] Refuse what Load reads that the jobs cannot walk
 
 Upstream Load trusts the content of an archive once its counts fit. A
 skeleton's last name may run past its name block, which the pointer fixup
