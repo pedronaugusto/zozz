@@ -466,17 +466,14 @@ pub fn dev(b: *std.Build, tools: type) void {
         check_step.dependOn(&c_smoke.step);
     }
 
-    // The configurations no arm above links: the shared library, which is
-    // what proves every source is listed once, and the asserts flipped under
-    // the sanitizer.
-    for ([_]Options{
-        with(plain, .{ .shared = true }),
-        with(plain, .{ .enable_asserts = !plain.enable_asserts, .sanitize_c = true }),
-    }) |options| {
-        const variant = libraryOf(b, target, optimize, options);
-        test_step.dependOn(&variant.step);
-        check_step.dependOn(&variant.step);
-    }
+    // The configurations no arm above links. The shared library is linked with
+    // the tests, on each system they run on: that is what proves every source
+    // is listed once. The asserts flipped under the sanitizer are an archive no
+    // test links, which `check` compiles for every target.
+    const shared = libraryOf(b, target, optimize, with(plain, .{ .shared = true }));
+    test_step.dependOn(&shared.step);
+    check_step.dependOn(&shared.step);
+    check_step.dependOn(&libraryOf(b, target, optimize, with(plain, .{ .enable_asserts = !plain.enable_asserts, .sanitize_c = true })).step);
 
     //=====================================================================
     // Examples, built AND run against the module a consumer gets.

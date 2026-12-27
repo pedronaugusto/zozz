@@ -537,8 +537,8 @@ the asserts flipped from the mode's default, with `-Doptions`, and on ozz's
 scalar SIMD backend under the sanitizer. The glTF import has a suite of its
 own, over a zozz built by default. The C smoke test
 (`tests/c_smoke.c`) runs plain and sanitized against the installed headers,
-with a host allocator that knows nothing about Zig, and the shared library and
-the asserts-flipped sanitized library are built.
+with a host allocator that knows nothing about Zig, and the shared library is
+linked. `check` also compiles the asserts-flipped sanitized library.
 
 The development build takes the package's own options and passes them on, so
 `bay dev check -Dshared=true -Doptions=true` compiles all of it that way. CI does
