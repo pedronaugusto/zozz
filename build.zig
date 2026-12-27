@@ -122,6 +122,43 @@ const ozz_options_sources = [_][]const u8{
     "src/options/options.cc",
 };
 
+/// ozz's own libraries, each compiled from one source that includes its files,
+/// as upstream's build fuses them (build-utils/cmake/fuse_target.cmake). Most
+/// of an ozz file's compile is the C++ headers it shares with the others.
+const ozz_libraries = [_]struct { name: []const u8, directory: []const u8 }{
+    .{ .name = "ozz_base.cc", .directory = "src/base/" },
+    .{ .name = "ozz_animation.cc", .directory = "src/animation/runtime/" },
+    .{ .name = "ozz_animation_offline.cc", .directory = "src/animation/offline/" },
+    .{ .name = "ozz_geometry.cc", .directory = "src/geometry/runtime/" },
+    .{ .name = "ozz_options.cc", .directory = "src/options/" },
+};
+
+/// The library of `ozz_libraries` that `source` belongs to. A source of none
+/// would be listed and never compiled.
+fn libraryOfSource(comptime source: []const u8) usize {
+    for (ozz_libraries, 0..) |entry, i| {
+        if (std.mem.startsWith(u8, source, entry.directory)) return i;
+    }
+    @compileError("build.zig lists `" ++ source ++ "`, which is in no directory of `ozz_libraries`.");
+}
+
+/// One source for each ozz library `sources` are in.
+fn fused(b: *std.Build, comptime sources: []const []const u8) struct { root: std.Build.LazyPath, files: []const []const u8 } {
+    const texts = comptime texts: {
+        @setEvalBranchQuota(100_000);
+        var texts: [ozz_libraries.len][]const u8 = @splat("");
+        for (sources) |source| texts[libraryOfSource(source)] = texts[libraryOfSource(source)] ++ "#include \"" ++ source["src/".len..] ++ "\"\n";
+        break :texts texts;
+    };
+    const written = b.addWriteFiles();
+    var files: std.ArrayList([]const u8) = .empty;
+    inline for (ozz_libraries, texts) |entry, text| if (text.len != 0) {
+        _ = written.add(entry.name, text);
+        files.append(b.allocator, entry.name) catch @panic("OOM");
+    };
+    return .{ .root = written.getDirectory(), .files = files.items };
+}
+
 /// The zozz C boundary. One translation unit per concern — deliberately not a
 /// single monolithic binding file.
 const zozz_ffi_sources = [_][]const u8{
@@ -286,18 +323,22 @@ fn library(b: *std.Build, ozz: std.Build.LazyPath, target: std.Build.ResolvedTar
 
     const own_flags = cxxFlags(b, target, options, false);
     const ozz_flags = cxxFlags(b, target, options, true);
-    lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_runtime_sources, .flags = ozz_flags });
-    lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_offline_sources, .flags = ozz_flags });
+    const upstream = if (options.options)
+        fused(b, &(ozz_runtime_sources ++ ozz_offline_sources ++ ozz_options_sources))
+    else
+        fused(b, &(ozz_runtime_sources ++ ozz_offline_sources));
+    lib.root_module.addCSourceFiles(.{ .root = upstream.root, .files = upstream.files, .flags = ozz_flags });
+    // A library's files are one object, so a program takes from it by function
+    // and not by file.
+    lib.link_function_sections = true;
+    lib.link_data_sections = true;
     lib.root_module.addCSourceFiles(.{ .files = &zozz_ffi_sources, .flags = own_flags });
 
     // -Doptions: see ozz_options_sources for why it is kept out of the
     // unconditional lists. The macro switches zozz_options.cpp's and
     // zozz_importer.cpp's own implementations (always compiled) between the
     // real thing and a ZOZZ_RESULT_UNSUPPORTED stub.
-    if (options.options) {
-        lib.root_module.addCMacro("ZOZZ_WITH_OPTIONS", "");
-        lib.root_module.addCSourceFiles(.{ .root = ozz, .files = &ozz_options_sources, .flags = ozz_flags });
-    }
+    if (options.options) lib.root_module.addCMacro("ZOZZ_WITH_OPTIONS", "");
     lib.root_module.sanitize_c = if (options.sanitize_c) .full else .off;
 
     // zozz.h is the umbrella and #includes every one of the rest by relative

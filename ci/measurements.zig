@@ -44,7 +44,7 @@ pub fn main(init: std.process.Init) !u8 {
         .{ .value = try a.print("{d}", .{ledger.language}), .description = "provided by the Zig language (`LANGUAGE`)" },
         .{ .value = try a.print("{d}", .{ledger.internal}), .description = "internal to ozz or compiled by no source here (`INTERNAL`)" },
         .{ .value = try a.print("{d}", .{assertions(smoke)}), .description = "assertions in the standalone C smoke test" },
-        .{ .value = try a.print("{d}", .{try countTranslationUnits(a, io, cwd)}), .description = "ozz translation units `build.zig` compiles" },
+        .{ .value = try a.print("{d}", .{try countOzzSources(a, io, cwd)}), .description = "ozz sources `build.zig` compiles" },
         .{ .value = try a.print("{d}", .{try countFiles(io, cwd, "ffi", ".cpp")}), .description = "zozz C++ translation units (`ffi/*.cpp`)" },
         .{ .value = try a.print("{d}", .{try countFiles(io, cwd, "ci/probes", ".patch")}), .description = "invariants `bay probe` mutates, each with the test that must notice" },
     };
@@ -140,7 +140,7 @@ fn assertions(text: []const u8) usize {
 }
 
 /// The quoted `src/….cc` paths in build.zig, ozz's.
-fn countTranslationUnits(a: std.mem.Allocator, io: Io, root: Io.Dir) !usize {
+fn countOzzSources(a: std.mem.Allocator, io: Io, root: Io.Dir) !usize {
     const text = try aegis.own.readFile(io, root, "build.zig", a, .fromRaw(max_file_bytes));
     var count: usize = 0;
     var from: usize = 0;

@@ -385,6 +385,9 @@ host's ABI only.
 - **Source lists are explicit, never globs.** `ozz_runtime_sources`,
   `ozz_offline_sources` and the FFI source list name every file, so a
   new pin cannot silently change what compiles.
+- **ozz compiles a library at a time.** Each of its libraries is one source
+  that includes the files listed for it, as upstream's own build fuses them:
+  most of a file's compile is the C++ headers it shares with the others.
 - **No `-fno-access-control`.** The FFI layer uses only ozz's public API.
 - **The C sanitizer is opt-in.** `-Dsanitize_c=true` turns it on, and the
   gate runs a suite arm and the C smoke test that way. It stays off by

@@ -84,6 +84,10 @@ could not express, so a port has the reason and not only the diff.
   that no longer fit. A consumer fetches ozz's repository once, its
   samples' media included. The package no longer ships ozz's
   sources, `LICENSE.md` or `AUTHORS.md`: they are in the fetched ozz.
+- ozz compiles a library at a time, each from one source that includes its
+  files, as upstream's own build can: on a machine with few processors the C
+  library builds in about two thirds of the time. Its code is in sections, so
+  a program still links only what it calls.
 - `zozz.math`'s contracts stop with a message naming what the caller broke.
   A lane index past 3 (`simd_float4.withI`) and a stride below a point's size
   (`box.fromPoints`) stop in every build, where ReleaseFast left them

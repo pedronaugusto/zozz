@@ -222,7 +222,7 @@ work in C++.
 | **38** | provided by the Zig language (`LANGUAGE`) |
 | **32** | internal to ozz or compiled by no source here (`INTERNAL`) |
 | **205** | assertions in the standalone C smoke test |
-| **41** | ozz translation units `build.zig` compiles |
+| **41** | ozz sources `build.zig` compiles |
 | **19** | zozz C++ translation units (`ffi/*.cpp`) |
 | **18** | invariants `bay probe` mutates, each with the test that must notice |
 <!-- END GENERATED -->
