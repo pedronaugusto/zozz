@@ -91,7 +91,7 @@ could not express, so a port has the reason and not only the diff.
   length 0, a rotation that is not unit) are checked in Debug.
 - The `user` pointer of the allocator `setAllocator` installs is null.
 - The `zozz` module depends on aegis 0.6.0 and airlock 0.9.0, and `zozz_gltf`
-  on zcgltf 0.4.0 too.
+  on zcgltf 0.4.1 too.
 - The installed allocator is held in an `aegis.Guarded` cell rather than a bare
   mutable global, so every read and write of it goes through one acquire.
 - Development runs under preflight's gate (`bay test`), with every check a Zig

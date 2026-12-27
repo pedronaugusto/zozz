@@ -29,12 +29,12 @@
             .hash = "airlock-0.9.0-rfvu6JoxDAC8n0oqBiDjZTfDhPCSf5pcJ57uXaWyNmqE",
         },
         .retrofit = .{
-            .url = "git+https://github.com/pedronaugusto/retrofit?ref=v0.2.0#aac29b8cc2cffa40607bd92ae3d610af19b0d56a",
-            .hash = "retrofit-0.2.0-5ZQtkQm4AQDYwvvvDVKQNbRbuY9UQxaqC_F2tj-gNIVY",
+            .url = "git+https://github.com/pedronaugusto/retrofit?ref=v0.2.1#69d4fb5f018a1cbfcd4407a32bf87439c531941e",
+            .hash = "retrofit-0.2.1-5ZQtkVQnAgBGd3XtO5i-3Ulj-jx2rEiYmAy19cjghDKd",
         },
         .zcgltf = .{
-            .url = "git+https://github.com/pedronaugusto/zcgltf?ref=v0.4.0#5d4f4cdac4b418795a170054370fdd942346131c",
-            .hash = "zcgltf-0.4.0-SAWrE-4RCQAKJbK5fF2-ILYhSzH62LjUkit2UC6mpApv",
+            .url = "git+https://github.com/pedronaugusto/zcgltf?ref=v0.4.1#7a3e4538ce1e782cc52c4ca29029b70b0ad15ae0",
+            .hash = "zcgltf-0.4.1-SAWrE1gTCQB4KEB7340YtV_WNrPK6LKyMafbgwQfTzBQ",
         },
         .ozz = .{
             .url = "git+https://github.com/guillaumeblanc/ozz-animation?ref=0.17.0#744eb9d99f606eda849acb0b1204f7a3dc20bca1",
