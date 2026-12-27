@@ -391,6 +391,10 @@ pub fn dev(b: *std.Build, tools: type) void {
 
     const test_step = b.step("test", "Run the zozz tests");
     const check_step = b.step("check", "Compile the zozz tests, examples and build configurations without running them");
+    // The one binary the hardened tier fuzzes: Zig keeps a fuzz test's corpus
+    // by its name, so the same properties in two binaries contend for one.
+    const ubsan_step = b.step("test-ubsan", "Run the zozz tests against the C++ under the undefined-behaviour sanitizer alone");
+    test_step.dependOn(ubsan_step);
     const filters: []const []const u8 = if (b.option([]const u8, "test-filter", "Select tests by name")) |filter| b.allocator.dupe([]const u8, &.{filter}) catch @panic("OOM") else &.{};
     // An optional second integration test against real .ozz files on disk,
     // for checking a specific asset or a specific archive version.
@@ -408,16 +412,16 @@ pub fn dev(b: *std.Build, tools: type) void {
     // dependency's artifact, so the C++ a consumer links is the C++ tested.
     //=====================================================================
 
-    const arms = [_]struct { name: []const u8, options: Options }{
-        .{ .name = "zozz-tests-ubsan", .options = with(plain, .{ .sanitize_c = true }) },
-        .{ .name = "zozz-tests", .options = plain },
-        .{ .name = "zozz-tests-asserts-flipped", .options = with(plain, .{ .enable_asserts = !plain.enable_asserts }) },
-        .{ .name = "zozz-tests-options", .options = with(plain, .{ .options = true }) },
-        .{ .name = "zozz-tests-simd-ref-ubsan", .options = with(plain, .{ .simd_ref = true, .sanitize_c = true }) },
+    const arms = [_]struct { name: []const u8, options: Options, step: *std.Build.Step }{
+        .{ .name = "zozz-tests-ubsan", .options = with(plain, .{ .sanitize_c = true }), .step = ubsan_step },
+        .{ .name = "zozz-tests", .options = plain, .step = test_step },
+        .{ .name = "zozz-tests-asserts-flipped", .options = with(plain, .{ .enable_asserts = !plain.enable_asserts }), .step = test_step },
+        .{ .name = "zozz-tests-options", .options = with(plain, .{ .options = true }), .step = test_step },
+        .{ .name = "zozz-tests-simd-ref-ubsan", .options = with(plain, .{ .simd_ref = true, .sanitize_c = true }), .step = test_step },
     };
     for (arms) |arm| {
         const tests = suite(b, p, target, optimize, arm.name, arm.options, assets, filters);
-        test_step.dependOn(&b.addRunArtifact(tests).step);
+        arm.step.dependOn(&b.addRunArtifact(tests).step);
         check_step.dependOn(&tests.step);
     }
 
@@ -549,6 +553,7 @@ pub fn dev(b: *std.Build, tools: type) void {
     });
     preflight.addCi(b, p, .{
         .tests = test_step,
+        .hardened = .{ .fuzz_step = "test-ubsan" },
         // Each binding against the same ozz work written in C++.
         .bench = .{
             .programs = &.{.{ .name = "zozz-bench", .source = "bench/binding.zig" }},
